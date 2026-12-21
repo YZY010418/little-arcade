@@ -13,6 +13,9 @@
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
+    <path id="wave-icon" d="M2 10q2-4 5 0t5 0 5 0 5 0M2 16q2-4 5 0t5 0 5 0 5 0"/>
+    <path id="lock" d="M6 10V8a6 6 0 0 1 12 0v2M4 10h16v11H4zM12 14v3"/>
+    <path id="dish" d="M2 17h20M4 20h16M3 16a9 9 0 0 1 18 0M12 7V3m-2 0h4"/>
     <path id="play" d="M6 4v16l14-8Z" fill="currentColor" stroke-linejoin="round"/>
     <path id="pause" d="M8 5v14m8-14v14" stroke-width="4"/>
     <path id="speaker" d="M2 9h4l5-5v16l-5-5H2Z" fill="currentColor"/>
@@ -31,6 +34,7 @@
 </svg>
 <main id="game" data-mode="menu" data-sky="0">
   <div id="coast" class="scene" aria-hidden="true"></div>
+  <div id="club" class="scene" aria-hidden="true"></div>
   <div id="band" class="scene" aria-hidden="true"></div>
   <nav>
     <button class="circle" id="mute" aria-label="静音" title="静音"><svg viewBox="0 0 24 24"><use href="#speaker"/><use id="sound-icon" href="#loud"/></svg></button>
@@ -40,6 +44,10 @@
   <section id="menu">
     <h1><img src="logo.svg" alt="海獭节拍 OTTER BEAT"></h1>
     <div class="select">
+      <div id="venues" role="group" aria-label="选择舞台">
+        <button id="beach"><svg viewBox="0 0 24 24"><use href="#wave-icon"/></svg>海边舞台</button>
+        <button id="restaurant"><svg viewBox="0 0 24 24"><use id="venue-icon" href="#lock"/></svg>爵士餐厅 <small id="progress"></small></button>
+      </div>
       <div id="songs" role="group" aria-label="选择曲目"></div>
       <div class="actions">
         <button id="practice" class="raised"><svg viewBox="0 0 24 24"><use href="#book"/></svg>新手练习</button>
@@ -73,9 +81,16 @@
       <label>总音量 <output id="level-value"></output><input id="level" type="range" min="0" max="100" step="5"></label>
       <label>判定偏移 <output id="offset-value"></output><input id="offset" type="range" min="-250" max="250" step="5"></label>
       <p>跟着音乐打却总显示「慢了」，往右调；总显示「快了」，往左调。使用蓝牙耳机时可以多试几次。</p>
-      <label class="check"><input type="checkbox" id="memory">听力挑战</label>
-      <p>海鸥示范后，回奏的音符会隐藏颜色和图案。记住鼓声顺序，跟着空心拍点敲击。</p>
       <button class="raised primary" id="done">完成</button>
+    </section>
+    <section id="invite" hidden>
+      <h2>爵士餐厅邀请函</h2>
+      <p>海边 3 首曲目各达到 B 级（70,000 分），就能解锁餐厅的 3 首爵士乐。</p>
+      <div id="stamps"></div>
+      <div class="actions">
+        <button class="raised" id="close-invite">返回</button>
+        <button class="raised primary" id="next-track">选下一首</button>
+      </div>
     </section>
     <section id="break" hidden>
       <h2>演奏暂停</h2>
@@ -85,6 +100,7 @@
     </section>
     <section id="result" hidden>
       <div id="report"></div>
+      <button class="raised" id="enter-club" hidden>已解锁 · 去爵士餐厅 →</button>
       <div class="actions">
         <button class="raised" id="home">返回选曲</button>
         <button class="raised primary" id="again">再来一次</button>

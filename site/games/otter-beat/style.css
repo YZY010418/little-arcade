@@ -22,7 +22,7 @@ button svg,.song-info svg { width:1.2em; height:1.2em; fill:none; stroke:current
 }
 .scene { position:absolute; pointer-events:none; z-index:-1 }
 .scene>svg { width:100%; height:100%; display:block; overflow:visible }
-#coast { inset:0 }
+:is(#coast,#club) { inset:0 }
 [data-sky="2"] #stars,[data-sky="1"] #sun { opacity:1 }
 [data-sky="2"] #sunburst { display:none }
 #ripples { animation:swell 3s ease-in-out infinite alternate }
@@ -32,7 +32,6 @@ button svg,.song-info svg { width:1.2em; height:1.2em; fill:none; stroke:current
 #eyes { transform-origin:418px 241px; animation:blink 4.1s linear infinite }
 #happy,#oops,.cheer #eyes,.flub #eyes,.flub #happy { display:none }
 .cheer #happy,.flub #oops { display:block }
-#bird-body { transform-origin:770px 400px; animation:bop .615s ease-in-out infinite }
 #accents { animation:float 1.23s ease-in-out infinite alternate }
 #arm-f,#arm-j { animation:rock 1.23s ease-in-out infinite alternate }
 #arm-j { animation-delay:-1.23s }
@@ -40,7 +39,6 @@ button svg,.song-info svg { width:1.2em; height:1.2em; fill:none; stroke:current
 @keyframes soar { to { transform:translate(64px,-24px) } }
 @keyframes nod { 0%,100% { transform:rotate(-3deg) } 25% { transform:translateY(10px) } 50% { transform:rotate(3deg) } 75% { transform:translateY(10px) } }
 @keyframes blink { 0%,45%,49%,100% { transform:scaleY(1) } 47% { transform:scaleY(.08) } }
-@keyframes bop { 0%,100% { transform:scaleY(.94) rotate(-4deg) } 50% { transform:translateY(-9px) rotate(5deg) } }
 @keyframes float { to { transform:translateY(-17px) } }
 @keyframes rock { from { transform:rotate(-5deg) translateY(6px) } to { transform:rotate(8deg) translateY(-12px) } }
 
@@ -102,8 +100,8 @@ dialog section>.raised { width:100%; margin-top:16px; font-size:1em }
 /* Live stage */
 #concert { --unit:clamp(14px,min(2.4vh,2vw),26px); font-size:var(--unit); text-align:center; height:100% }
 #game:not([data-mode="menu"]) #band { left:50%; bottom:35%; width:min(76vw,62vh); z-index:0; pointer-events:auto; cursor:pointer; touch-action:none }
-#game:not([data-mode="menu"]) #coast { bottom:28% }
-#game:not([data-mode="menu"]) :is(#arm-f,#arm-j,#bird-body,#head) { animation:none }
+#game:not([data-mode="menu"]) :is(#coast,#club) { bottom:28% }
+#game:not([data-mode="menu"]) :is(#arm-f,#arm-j,#head) { animation:none }
 #game:not([data-mode="menu"]) #accents { opacity:.74 }
 header { position:absolute; top:3.6%; left:4%; width:76%; display:flex; align-items:center; gap:1em; height:clamp(40px,4.3vw,54px); color:var(--ink) }
 #track,#score,#direction { background:var(--cream); border:3px solid; border-radius:40px; padding:.45em 1em; box-shadow:0 .16em var(--ink); white-space:nowrap }
@@ -111,8 +109,6 @@ header { position:absolute; top:3.6%; left:4%; width:76%; display:flex; align-it
 #meter { background:var(--ink); border-radius:16px; height:1em; padding:4px; flex:1; overflow:hidden }
 #meter div { height:100%; background:repeating-linear-gradient(115deg,#fffbaa 0 6px,#ffcb37 6px 14px); border-radius:inherit; transform-origin:left; transform:scaleX(0) }
 #direction { position:absolute; z-index:1; top:13.5%; left:50%; transform:translateX(-50%); background:var(--ink); color:#fffbed; font-size:1em; letter-spacing:.06em; border-color:var(--ink); box-shadow:none; max-width:95% }
-#direction.demo { background:#ffdf45; color:var(--ink) }
-#direction.echo { background:var(--red) }
 #combo,#reaction { color:white; font-size:1.6em; font-weight:1000; position:absolute; left:16%; top:40%; transform:translate(-50%,-50%) rotate(-7deg); text-shadow:0 4px var(--ink); -webkit-text-stroke:.22em var(--ink); paint-order:stroke fill }
 #combo strong { display:block; font:italic 1000 2.25em/.99 Arial,sans-serif; color:var(--yellow); letter-spacing:-.04em }
 #reaction { left:82%; font-size:2.4em; color:var(--yellow); white-space:nowrap }
@@ -141,7 +137,7 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   #menu { width:min(73vw,47vh,520px); top:auto; left:50%; bottom:5%; transform:translateX(-50%); font-size:min(3.08vw,1.94vh,22px) }
   h1 { position:absolute; width:min(73vw,39vh); left:50%; top:calc(100% - 92vh); transform:translateX(-50%) rotate(-4deg); margin:0 }
   #band { bottom:45%; left:50%; width:min(87vw,53vh) }
-  #coast { bottom:42%; left:-13%; right:-13% }
+  :is(#coast,#club) { bottom:42%; left:-13%; right:-13% }
   #game { background:repeating-linear-gradient(#e38445 0 3px,#ffbd67 3px 8px,#ee9c52 8px 55px,#9e5035 55px 58px) }
   nav { top:2.5%; right:4%; gap:8px }
   [data-mode=menu] nav { flex-direction:column }
@@ -169,7 +165,7 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   .song-info small { font-size:.72em }
   .chosen:before { width:.8em; right:calc(100% + .24em) }
   #console { height:36% }
-  #coast { left:-23%; right:-23% }
+  :is(#coast,#club) { left:-23%; right:-23% }
 }
 @media(min-aspect-ratio:11/10) and (max-height:540px) {
   #menu { font-size:min(1.84vw,3.5vh); width:min(39vw,82vh); top:48% }
@@ -193,4 +189,50 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
 }
 @media(prefers-reduced-motion:reduce) {
   * { animation:none!important; transition:none!important }
+}
+
+#venues { display:flex; background:var(--ink); border:3px solid var(--ink); border-radius:1.8em; margin-bottom:.85em; box-shadow:0 2px var(--ink) }
+#venues button { font-size:.86em; display:flex; align-items:center; justify-content:center; flex:1.1; gap:.4em; padding:.55em .24em; border-radius:1.8em; color:#fff7da; white-space:nowrap }
+#venues button:first-child { flex:.9 }
+#venues button[aria-pressed=true] { background:var(--cream); color:var(--ink) }
+#venues button:hover { color:#ff9446 }
+#venues small { font:bold .9em Arial,sans-serif; color:var(--yellow) }
+#venues small:empty { display:none }
+#stamps { margin-block:1.2em }
+#stamps>div { display:flex; gap:.6em; align-items:center; padding:.7em .3em; border-bottom:2px dashed #dac49d }
+#stamps span { margin-left:auto; font-size:.85em }
+#stamps svg { width:22px; stroke:var(--ink); stroke-width:2px; fill:#ddd4bc }
+#stamps .cleared svg { fill:var(--yellow) }
+#enter-club { background:var(--yellow) }
+#club,[data-venue="1"] :is(#soda,#headband,#ties,#coast) { display:none }
+[data-venue="1"] .jazz-only,[data-venue="1"] #club { display:block!important }
+[data-venue="1"] #console { background:linear-gradient(#582b40,#28192a) }
+[data-venue="1"] #accents { filter:drop-shadow(0 0 2px #ffbf47) }
+[data-venue="1"] #accents>g,[data-venue="1"] #accents>path:first-of-type { color:#ffd563; stroke:#ffd563 }
+[data-venue="1"] #club { --evening:#592644; --dusk:#ed7654 }
+[data-sky="4"] #club { --evening:#122858; --dusk:#4068b2 }
+[data-sky="5"] #club { --evening:#191541; --dusk:#793896 }
+.candle { animation:flicker 1.7s ease-in-out infinite alternate }
+@keyframes flicker { to { opacity:.62; transform:translateY(4px) } }
+@media(min-aspect-ratio:11/10) {
+  h1 { width:106%; margin:0 -3% .6em }
+  #menu { top:49% }
+}
+@media(max-aspect-ratio:11/10) {
+  #menu { bottom:3.5%; font-size:min(3.5vw,1.83vh,22px); width:min(84vw,47vh,530px) }
+  #band { width:min(92vw,50vh); bottom:46.5% }
+  h1 { top:calc(100% - 94vh); width:min(68vw,37vh) }
+  #venues { margin-bottom:.65em; border-width:2px }
+  #venues button { font-size:.93em }
+  #songs { gap:.66em }
+  .song { padding:.43em .68em }
+  .actions { margin-top:1.04em }
+  #game[data-venue="1"] { background:repeating-linear-gradient(#632533 0 3px,#bc6341 3px 7px,#a14735 7px 47px,#5a1f30 47px 51px) }
+}
+@media(min-aspect-ratio:11/10) and (max-height:540px) {
+  #menu { font-size:min(1.8vw,3.21vh); width:min(39vw,78vh) }
+  h1 { width:76%; margin:0 12% .34em }
+  #venues { margin-bottom:.65em; border-width:2px }
+  #venues button { padding-block:.42em }
+  .actions { margin-top:1em }
 }

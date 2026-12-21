@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 900" preserveAspectRatio="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="var(--evening,#302953)"/><stop offset=".67" stop-color="var(--dusk,#b45879)"/><stop offset="1" stop-color="#ffa459"/>
+    </linearGradient>
+    <linearGradient id="wine" x2=".12" y2="1">
+      <stop stop-color="#672037"/><stop offset=".45" stop-color="#bc3641"/><stop offset="1" stop-color="#611933"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff5ae" stop-opacity=".82"/><stop offset=".45" stop-color="#ffb73a" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f4a" stop-opacity="0"/></radialGradient>
+    <pattern id="lights" width="42" height="66" patternUnits="userSpaceOnUse">
+      <rect width="42" height="66" fill="#382e55"/><path d="M11 9v12m20 14v8M11 52v5" stroke="#f6b46c" stroke-width="8"/><path d="M31 11v8M11 31v10" stroke="#9e7396" stroke-width="8"/>
+    </pattern>
+    <pattern id="boards" width="260" height="65" patternUnits="userSpaceOnUse">
+      <rect width="260" height="65" fill="#a14735" stroke="#591f2d" stroke-width="5"/>
+      <path d="M4 6h250" stroke="#e48246" stroke-width="6"/><path d="M32 32h64m20 0h24m-40 15h95m12-20h22" stroke="#783034" stroke-width="6"/>
+      <circle cx="14" cy="17" r="4" fill="#532037"/>
+    </pattern>
+    <pattern id="velvet" width="74" height="100" patternUnits="userSpaceOnUse">
+      <rect width="74" height="100" fill="#982339"/><path d="M18-5v110" stroke="#ba3941" stroke-width="24"/><path d="M61-5v110" stroke="#621a31" stroke-width="20"/>
+    </pattern>
+    <g id="window">
+      <path d="M-203 0v-353a203 203 0 0 1 406 0V0Z" fill="url(#night)" stroke="#e8a354" stroke-width="22"/>
+      <g fill="#ffebac">
+        <path d="M-133-390q18 1 19-25 1 26 18 25-18 0-18 25-1-25-19-25Zm137-98q13 2 16-17 1 19 15 17-14 1-15 20-1-19-16-20Z"/>
+        <circle cx="-67" cy="-310" r="4"/><circle cx="67" cy="-415" r="5"/><circle cx="146" cy="-331" r="5"/>
+        <circle cx="-37" cy="-494" r="4"/><circle cx="-47" cy="-413" r="3"/><circle cx="7" cy="-314" r="5"/>
+      </g>
+      <path d="M-200-115v-66h45v-55h51v55h47v-117h24v-20h28v20h24v104h59v-70h43v78h78V0h-399Z" fill="#483260" opacity=".74"/>
+      <path fill="url(#lights)" stroke="#3a2343" stroke-width="5" d="M-200 0v-138h44v-91h15v-24h24v24h16v149h36v-69H9v-60h78v77h40v-115h72V0Z"/>
+      <g stroke="#552738" fill="none" stroke-width="20">
+        <path d="M-203 0v-353a203 203 0 0 1 406 0V0Z" stroke-width="12"/>
+        <path d="M-103-523V0M103-523V0M-203-357h406" stroke-width="13"/>
+      </g>
+      <path d="M-134-253v-47" stroke="#281e40" stroke-width="5"/><circle cx="-134" cy="-302" r="6" fill="#ff5966"/>
+    </g>
+    <g id="pendant">
+      <path d="M0-330V0" stroke="#371f33" stroke-width="10"/>
+      <circle cy="50" r="168" fill="url(#glow)"/>
+      <ellipse cy="58" rx="46" ry="35" fill="#ffe999" stroke="#4a2134" stroke-width="7"/>
+      <path d="M-83 50Q-68-11-17-12V-32H17V-12Q68-11 83 50Z" fill="#0e6462" stroke="#241f36" stroke-width="8"/>
+      <path d="M-54 31q8-18 24-25" stroke="#50aa89" stroke-width="10"/>
+      <rect x="-88" y="44" width="176" height="16" rx="7" fill="#ffbf55" stroke="#47212e" stroke-width="6"/>
+      <path d="M-38 70h76" stroke="#fffed7" stroke-width="8"/>
+    </g>
+    <g id="curtain">
+      <path d="M0 0h221Q205 252 94 401 127 540 163 695H0Z" fill="url(#wine)" stroke="#4c1832" stroke-width="10"/>
+      <path d="M66 0Q49 297 17 396L62 689M147 0Q128 244 58 395L122 688" stroke="#751830" stroke-width="26" fill="none"/>
+      <path d="M211 0Q185 248 80 392L146 687" stroke="#ffb84b" stroke-width="9" fill="none"/>
+      <path d="M0 372 111 397 101 432 0 413" fill="#e89138" stroke="#632136" stroke-width="8"/>
+      <path d="M110 407q37 33 6 85" fill="none" stroke="#ffc552" stroke-width="10"/><path d="M117 480q-15-6-30 40l40 11q11-52-10-51Z" fill="#ffbf55" stroke="#552437" stroke-width="5"/>
+    </g>
+    <g id="dinner" stroke="#3b2036" stroke-width="7">
+      <path d="M-154-36v-99q-44-78-54 7l18 198M148-32v-105q38-69 51 9L188 83" fill="#176e68"/>
+      <path d="M-145-22-186 113Q-138 159-90 121-41 159 1 120 48 164 87 125 156 158 184 113L146-22Z" fill="#ffd1a2"/>
+      <path d="M-79 5-91 122M0 20v101M74 10l13 113" stroke="#d1786b" stroke-width="11"/>
+      <ellipse cy="-18" rx="152" ry="43" fill="#fff0ce"/>
+      <ellipse cx="70" cy="-19" rx="60" ry="16" fill="#ffb463"/>
+      <path d="M20-25a50 46 0 0 1 100 0Q70-7 20-25Z" fill="#ffe385"/><circle cx="70" cy="-76" r="8" fill="#ffb342"/>
+      <path d="M40-42q4-9 14-13" stroke="#fffbea"/>
+      <path d="M-91-22V-101h29v79Z" fill="#fff4be"/>
+      <g class="candle" stroke="none"><circle cx="-77" cy="-122" r="83" fill="url(#glow)"/><path d="M-77-102Q-105-105-73-153-50-105-77-102" fill="#fff881"/></g>
+      <path d="M-112-20q33 10 69 0" stroke-width="10" fill="none"/>
+    </g>
+  </defs>
+  <path d="M0 0h1600v900H0Z" fill="url(#velvet)"/>
+  <use xlink:href="#window" transform="translate(301 631)"/>
+  <use xlink:href="#window" transform="translate(800 631)"/>
+  <use xlink:href="#window" transform="translate(1299 631)"/>
+  <path d="M0 627h1600v150H0Z" fill="#651e34"/>
+  <path d="M0 683H1600" stroke="#94273c" stroke-width="84" stroke-dasharray="48 6"/>
+  <path d="M0 622H1600M0 734H1600" stroke="#fbb350" stroke-width="14"/>
+  <path d="M0 742h1600v158H0Z" fill="url(#boards)"/>
+  <use xlink:href="#curtain"/><use xlink:href="#curtain" transform="translate(1600 0) scale(-1 1)"/>
+  <use xlink:href="#dinner" transform="translate(181 657) scale(.92)"/>
+  <use xlink:href="#dinner" transform="translate(1420 657) scale(.92)"/>
+  <ellipse cx="800" cy="821" rx="609" ry="61" stroke="#4e1833" stroke-width="10" fill="#9a203b"/>
+  <ellipse cx="800" cy="821" rx="560" ry="49" stroke="#ffbf5a" stroke-width="6" fill="none"/>
+  <path d="M0 0Q155 208 402 34 574 192 800 38 1040 190 1199 35 1422 214 1600 0Z" fill="url(#wine)" stroke="#451634" stroke-width="9"/>
+  <path d="M0 2Q155 191 402 18 574 173 800 22 1040 173 1199 17 1422 196 1600 0" stroke="#ffbc58" stroke-width="8" fill="none"/>
+  <use xlink:href="#pendant" transform="translate(180 169) scale(.87)"/>
+  <use xlink:href="#pendant" transform="translate(1420 169) scale(.87)"/>
+  <use xlink:href="#pendant" transform="translate(800 97) scale(.7)"/>
+</svg>

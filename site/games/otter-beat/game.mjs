@@ -1,4 +1,4 @@
-import { songs, practice, Round, chart } from './score.mjs';
+import { songs, practice, Round, chart, highest, progress, grade, PASS } from './score.mjs';
 import { Band } from './music.mjs';
 import { Lane } from './lane.mjs';
 
@@ -10,10 +10,12 @@ const game = $('game'),
 const sky = $('coast'),
   player = $('band');
 const storageKey = 'otter-beat-v1';
-let prefs = { level: 75, muted: false, offset: 0, memory: false, records: {} };
+let prefs = { level: 75, muted: false, offset: 0, records: {} };
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem(storageKey)));
 } catch {}
+delete prefs.memory;
+if (!prefs.records || typeof prefs.records !== 'object') prefs.records = {};
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(prefs));
@@ -24,7 +26,10 @@ const icon = (name, cls = '') =>
 const medals = [
   '<circle cx="12" cy="12" r="11"/><path d="M5 16q7-14 14 0M4 17h16M12 4v3M5 8l2 2m10 0 2-2" fill="none"/>',
   '<circle cx="12" cy="12" r="11"/><path d="M3 15q4-4 8-1t10 0m-16 4h14" fill="none"/><circle cx="12" cy="9" r="4" fill="#ffdc67"/>',
-  '<circle cx="12" cy="12" r="11"/><path d="M15 5C3 3 3 21 16 18l3-3Q10 16 15 5Z" fill="#fffaca"/>'
+  '<circle cx="12" cy="12" r="11"/><path d="M15 5C3 3 3 21 16 18l3-3Q10 16 15 5Z" fill="#fffaca"/>',
+  '<circle cx="12" cy="12" r="11"/><path d="M5 10h12v3a6 6 0 0 1-12 0ZM17 11q6 0 1 4h-2M5 19h13" fill="#fff5d3"/><path d="M9 8q-2-2 0-4m4 4q-2-2 0-4" fill="none"/>',
+  '<circle cx="12" cy="12" r="11"/><path d="M4 16a8 8 0 0 1 16 0ZM11 6h2m-9 12h16" fill="#ffdc76"/>',
+  '<circle cx="12" cy="12" r="11"/><path d="M8 8v4q4 7 8 0V8a4 4 0 0 0-8 0Z" fill="#ffe688"/><path d="M6 11q0 6 6 6t6-6m-6 6v3M9 20h6M9 8h6m-6 3h6" fill="none"/>'
 ];
 let selected = 0,
   round,
@@ -32,7 +37,7 @@ let selected = 0,
   preview = -1,
   frame = 0,
   request = 0,
-  lastBeat = 0;
+  venue = 0;
 let toastTimer, faceTimer, resumeTimer, previewTimer;
 let mode = 'menu';
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -59,7 +64,7 @@ function controls() {
   $('level-value').value = prefs.level + '%';
   $('offset').value = prefs.offset;
   $('offset-value').value = (prefs.offset > 0 ? '+' : '') + prefs.offset + ' ms';
-  $('memory').checked = prefs.memory;
+
   band.setVolume(muted ? 0 : prefs.level / 100);
 }
 function mute() {
@@ -80,10 +85,6 @@ $('offset').oninput = () => {
   controls();
   save();
 };
-$('memory').onchange = () => {
-  prefs.memory = $('memory').checked;
-  save();
-};
 function modal(id) {
   for (const section of panel.children) {
     section.hidden = section.id !== id;
@@ -101,25 +102,56 @@ panel.addEventListener('cancel', (e) => {
   else panel.close();
 });
 
-function recordId(i) {
-  return i + (prefs.memory ? '-ear' : '');
+const stages = [songs.filter((s) => !s.style), songs.filter((s) => s.style)];
+const unlocked = () => progress(prefs.records) === stages[0].length;
+function stage(index) {
+  if (index === 1 && !unlocked()) {
+    stop();
+    paintList();
+    $('stamps').innerHTML = stages[0]
+      .map((s) => {
+        const score = highest(prefs.records, s.key);
+        return `<div class="${score >= PASS ? 'cleared' : ''}"><strong>${s.title}</strong><span>${score == null ? '尚未演奏' : grade(score) + ' · ' + score}</span>${icon('spark')}</div>`;
+      })
+      .join('');
+    modal('invite');
+    return;
+  }
+  stop();
+  venue = index;
+  selected = stages[index][0].key;
+  list();
 }
+$('beach').onclick = () => stage(0);
+$('restaurant').onclick = () => stage(1);
+$('enter-club').onclick = () => {
+  menu();
+  stage(1);
+};
+$('close-invite').onclick = () => panel.close();
+$('next-track').onclick = () => {
+  panel.close();
+  choose(stages[0].find((s) => highest(prefs.records, s.key) < PASS).key);
+};
 function list() {
-  $('songs').innerHTML = songs
+  $('beach').setAttribute('aria-pressed', venue === 0);
+  $('restaurant').setAttribute('aria-pressed', venue === 1);
+  $('progress').textContent = unlocked() ? '' : progress(prefs.records) + '/3';
+  $('venue-icon').setAttribute('href', unlocked() ? '#dish' : '#lock');
+  $('songs').innerHTML = stages[venue]
     .map((s, i) => {
       const r = chart(s),
-        record = prefs.records[recordId(i)];
-      const best =
-        record && Number.isInteger(record.score) && /^(S[+]?|[ABCD])$/.test(record.rank) ? record : null;
+        score = highest(prefs.records, s.key);
+      const best = score === null ? null : { score, rank: grade(score) };
       return `<div class="song">
       <button class="choose" aria-label="选择${s.title}，难度 ${i + 1} 星">
-        <span class="disc" style="--sticker:${s.color}"><svg viewBox="0 0 24 24">${medals[i]}</svg></span>
+        <span class="disc" style="--sticker:${s.color}"><svg viewBox="0 0 24 24">${medals[s.key]}</svg></span>
         <span class="song-info"><strong>${s.title}</strong>
           <small><svg viewBox="0 0 24 24"><use href="#music"/><use href="#crotchets"/></svg>${s.bpm} BPM ${icon('clock')}${seconds(r.beats * r.step)}</small>
         </span>
         <span class="record">
           <span class="stars">${[0, 1, 2].map((n) => icon('spark', n <= i ? 'lit' : '')).join('')}</span>
-          ${best ? `<b>${best.rank} · ${best.score}</b>` : ''}
+          ${best ? `<b>${best.score >= PASS ? '✓ ' : ''}${best.rank} · ${best.score}</b>` : ''}
         </span>
       </button>
       <button class="listen"></button>
@@ -127,14 +159,17 @@ function list() {
     })
     .join('');
   document.querySelectorAll('.song').forEach((row, i) => {
-    row.querySelector('.choose').onclick = () => choose(i);
-    row.querySelector('.listen').onclick = () => listen(i);
+    const id = stages[venue][i].key;
+    row.querySelector('.choose').onclick = () => choose(id);
+    row.querySelector('.listen').onclick = () => listen(id);
   });
   paintList();
 }
 function paintList() {
   game.dataset.sky = selected;
-  document.querySelectorAll('.song').forEach((row, i) => {
+  game.dataset.venue = venue;
+  document.querySelectorAll('.song').forEach((row, index) => {
+    const i = stages[venue][index].key;
     const playing = i === preview;
     row.classList.toggle('chosen', i === selected);
     row.classList.toggle('listening', playing);
@@ -188,7 +223,7 @@ function menu() {
   $('menu').hidden = $('settings').hidden = false;
   list();
   player.className = 'scene';
-  for (const id of ['head', 'bird-body']) $(id)?.style.removeProperty('transform');
+  $('head')?.style.removeProperty('transform');
 }
 $('return').onclick = $('home').onclick = menu;
 $('restart').onclick = $('again').onclick = () => start(song);
@@ -199,6 +234,7 @@ panel.addEventListener('close', () => {
 });
 
 async function start(track) {
+  if (track.style && !unlocked()) return stage(1);
   stop();
   if (!(await enable())) return;
   panel.close();
@@ -214,7 +250,7 @@ async function start(track) {
   $('score').textContent = '000000';
   $('score').setAttribute('aria-label', '得分');
   game.dataset.sky = song.key;
-  lastBeat = -5;
+  game.dataset.venue = song.style ? 1 : 0;
   lane.bursts = [];
   lane.size();
   band.start(song, round);
@@ -264,20 +300,30 @@ function finish() {
   stop();
   state('result');
   const { rank, score, best, perfect, good, miss } = round;
-  const id = recordId(selected);
-  const record = song !== practice && (!prefs.records[id] || score > prefs.records[id].score);
+  const id = song.key,
+    wasOpen = unlocked();
+  const record = song !== practice && score > (highest(prefs.records, id) ?? -1);
   if (record) {
     prefs.records[id] = { score, rank };
     save();
   }
   const awards = [record && score ? '新纪录' : '', miss === 0 ? '全连击！' : ''].filter(Boolean);
+  const justOpened = !wasOpen && unlocked();
+  $('enter-club').hidden = !justOpened;
   const tip =
-    score >= 93000
-      ? '节拍抓得真稳，海鸥也为你欢呼！'
-      : score >= 70000
-        ? '听清海鸥的鼓声，再跟着回奏。'
-        : '等音符和左边的圆圈重合时再敲。';
-  $('report').innerHTML = `<h2>${song.title} · ${prefs.memory ? '听力挑战' : '演奏结束'}</h2>
+    song === practice
+      ? '选一首海边曲目，试试正式演奏吧。'
+      : justOpened
+        ? '海边三曲全部通过！餐厅的演出正在等你。'
+        : score < PASS
+          ? '达到 70,000 分就能通过，再试一次吧。'
+          : !unlocked()
+            ? '海边已通过 ' + progress(prefs.records) + '/3 首，全部通过即可解锁爵士餐厅。'
+            : score >= 93000
+              ? '节拍抓得真稳，这一曲很精彩！'
+              : '演奏通过，再试试全连击吧！';
+  $('report').innerHTML =
+    `<h2>${song.title} · ${song === practice ? '练习结束' : score >= PASS ? '演奏通过' : '演奏结束'}</h2>
     <div id="rank">${rank}</div><div id="total">${score}</div>
     <div id="badge">${awards.join('　')}</div>
     <dl>${[
@@ -344,24 +390,23 @@ function strike(key) {
 }
 function guide(beat) {
   const bar = Math.floor(beat / 4);
-  const stage = round.bars[bar];
-  const next = round.bars[bar + 1];
-  const ready = beat >= 0 && beat % 4 >= 3.24;
-  let label = '跟着节拍敲';
+  let label = song.style || '跟着节拍敲';
   if (beat < 0)
     label = matchMedia('(pointer:coarse)').matches ? '红星点红鼓　闪电点蓝鼓' : '红星按 F　蓝闪电按 J';
-  else if (ready && next === 'demo') label = '接下来听海鸥';
-  else if (stage === 'demo') label = ready ? '准备接拍！' : '听海鸥示范 · 先别敲';
-  else if (stage === 'echo') label = prefs.memory ? '凭记忆回奏！' : '轮到你了！';
-  else if (bar >= round.bars.length) label = '演奏结束';
-  else if (song === practice || bar < 2) {
-    label = ['红星到圈，按 F 或点红鼓', '闪电到圈，按 J 或点蓝鼓', '红蓝交替敲', '注意，海鸥要示范啦'][bar];
-    if (song !== practice) label = '音符进圈，敲对应的鼓';
-  }
-  if ($('direction').textContent !== label) {
-    $('direction').className = (ready && next === 'demo' ? 'demo' : stage) || '';
-    $('direction').textContent = label;
-  }
+  else if (beat >= round.beats) label = '演奏结束';
+  else if (song === practice)
+    label = [
+      '红星到圈，按 F 或点红鼓',
+      '闪电到圈，按 J 或点蓝鼓',
+      '红蓝交替敲',
+      '注意连续的红星',
+      '咚，咚，哒',
+      '哒，哒，咚',
+      '试试快速连打',
+      '最后三拍！'
+    ][bar];
+  else if (bar < 2) label = song.swing ? '听长短拍，跟着摇摆' : '音符进圈，敲对应的鼓';
+  if ($('direction').textContent !== label) $('direction').textContent = label;
   $('count').textContent = beat < 0 ? Math.min(4, Math.ceil(-beat)) : '';
 }
 function tick() {
@@ -375,17 +420,8 @@ function tick() {
   if (!reduced && $('head')) {
     const bob = Math.cos(beat * 2 * Math.PI);
     $('head').style.transform = `translateY(${8 * bob}px) rotate(${Math.sin(beat * Math.PI) * 4}deg)`;
-    $('bird-body').style.transform = `translateY(${bob * 6}px) rotate(${bob * 6}deg)`;
   }
-  if (
-    !reduced &&
-    $('bird-body') &&
-    round.notes.some((n) => n.mode === 'demo' && n.beat > lastBeat && n.beat <= beat)
-  ) {
-    $('bird-body').animate([{ translate: '0 -36px' }, { translate: '0 0' }], { duration: 210 });
-  }
-  lastBeat = beat;
-  lane.draw(round, beat, prefs.memory);
+  lane.draw(round, beat);
   frame = requestAnimationFrame(tick);
 }
 for (const button of document.querySelectorAll('.pad')) {
@@ -410,7 +446,9 @@ document.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (key === 'ArrowUp' || key === 'ArrowDown') {
       e.preventDefault();
-      choose((selected + (key === 'ArrowUp' ? 2 : 1)) % 3);
+      const tracks = stages[venue];
+      const row = tracks.findIndex((s) => s.key === selected);
+      choose(tracks[(row + (key === 'ArrowUp' ? -1 : 1) + tracks.length) % tracks.length].key);
     } else if ((key === 'Enter' || key === 'Space') && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       start(songs[selected]);
@@ -432,7 +470,11 @@ async function illustration(node, file) {
   node.innerHTML = await response.text();
 }
 try {
-  await Promise.all([illustration(player, 'band.svg'), illustration(sky, 'coast.svg')]);
+  await Promise.all([
+    illustration(player, 'band.svg'),
+    illustration(sky, 'coast.svg'),
+    illustration($('club'), 'club.svg')
+  ]);
   $('stars').innerHTML = Array.from(
     { length: 82 },
     (_, i) =>

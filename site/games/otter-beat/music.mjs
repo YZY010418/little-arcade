@@ -1,3 +1,5 @@
+import { beatAt } from './score.mjs';
+import { jazz } from './jazz.mjs';
 // MIDI pitches. Each row of the melody is a bar of eighth notes.
 // Bass root, chord voicing and melody are kept separate from the drum chart.
 const arrangements = [
@@ -145,7 +147,7 @@ export class Band {
     } else {
       source = c.createOscillator();
       source.type = wave;
-      source.frequency.value = freq;
+      source.frequency.setValueAtTime(freq, t);
       if (end) source.frequency.exponentialRampToValueAtTime(end, t + duration * 0.55);
       source.connect(gain);
     }
@@ -176,25 +178,20 @@ export class Band {
     this.voice(t, hz, length, amplitude, wave, end && hz * end, attack, true);
   }
   music(t, i) {
+    if (this.song.style) return jazz(this, t, i);
     const { key } = this.song,
       a = arrangements[key];
     const bar = Math.floor(i / 8),
       b = bar % 8,
       n = i % 8;
-    const hook = bar >= this.round.bars.length - 8 || (bar >= 8 && bar < 16);
+    const hook = bar >= this.song.phrases.length - 8 || (bar >= 8 && bar < 16);
     const [bass, ...chord] = a.chords[b];
-    const demo = this.round.bars[bar] === 'demo';
-    const sparse = demo || this.round.bars[bar] === 'echo';
     const d = this.round.step;
     const p = this.pitch.bind(this);
     // Each piece has its own kick, offbeat chords and bass line.
     if ((key === 1 && n % 2 === 0) || n === 0 || n === 4 || (key === 2 && n === 3)) {
       this.voice(t, 121, 0.27, 0.4, 'sine', 45);
       this.voice(t, 1080, 0.031, 0.09, 'noise');
-    }
-    if (n === 7 && this.round.bars[bar + 1] === 'demo') {
-      this.voice(t, 1180, 0.17, 0.095, 'sine', 860);
-      this.voice(t + 0.2 * d, 1040, 0.16, 0.084, 'sine', 740);
     }
     if (n === 2 || n === 6) {
       this.voice(t, 1770, 0.21, 0.135, 'noise');
@@ -222,17 +219,11 @@ export class Band {
       chord.forEach((m, j) => p(t + 0.009 * j, m, key === 0 ? 0.68 : 0.44, 0.052, 'triangle'));
     }
     const m = Number((hook ? a.hook : a.verse)[b].trim().split(' ')[n]);
-    if (m && !sparse) {
+    if (m) {
       p(t, m, 1.09 * d, 0.18, key === 0 ? 'sine' : 'triangle', 0, 0.009);
       p(t, m + 12, 0.28, 0.052, key === 2 ? 'triangle' : 'sine');
       p(t + d * 0.75, m, 0.5 * d, 0.035);
       if (hook) p(t, m - 12, 0.6 * d, 0.052, 'triangle');
-    } else if (sparse && n % 2 === 0) {
-      p(t, chord[(n / 2) % chord.length] + 12, 0.58, 0.057);
-    }
-    if (demo) {
-      const note = this.round.notes.find((note) => note.beat === i / 2);
-      if (note) this.drum(note.key, t);
     }
   }
   // Schedule ahead on the audio timeline. Drawing never advances the music.
@@ -246,7 +237,7 @@ export class Band {
     const fill = () => {
       const now = this.ctx.currentTime;
       while (i <= last) {
-        const t = this.origin + (i * round.step) / 2;
+        const t = this.origin + (i < 0 ? i / 2 : beatAt(song, i)) * round.step;
         if (t > now + 0.14) break;
         if (t >= now - 0.025) {
           if (i < 0) {
@@ -255,7 +246,10 @@ export class Band {
             const final = [
               [48, 55, 60, 64, 72],
               [45, 57, 60, 64, 69],
-              [38, 57, 62, 65, 74]
+              [38, 57, 62, 65, 74],
+              [38, 54, 61, 64, 69],
+              [41, 57, 62, 67, 72],
+              [34, 53, 62, 67, 72]
             ][song.key];
             final.forEach((m, j) => this.pitch(t + 0.023 * j, m, 1.23, 0.14, 'triangle'));
           } else this.music(t, i);

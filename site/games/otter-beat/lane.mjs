@@ -23,11 +23,11 @@ export class Lane {
   hit(result) {
     this.bursts.push({ time: performance.now(), key: result.note.key, miss: result.type === 'miss' });
   }
-  draw(round, beat, memory) {
+  draw(round, beat) {
     const { w, h, c } = this;
     if (!w || !h) return;
     const stride = w / (w < 520 ? 3.6 : 5.6);
-    const radius = Math.min(stride * 0.221, h * 0.305);
+    const radius = Math.min(stride * (1 - round.swing) * 0.44, h * 0.305);
     const x0 = Math.max(radius * 1.87, w * 0.145);
     const y = h * 0.5;
     c.clearRect(0, 0, w, h);
@@ -64,36 +64,21 @@ export class Lane {
     c.lineTo(x0 + 8, 0);
     c.lineTo(x0, h * 0.113);
     c.fill();
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
     for (const note of round.notes) {
       const diff = note.beat - beat;
       const x = x0 + diff * stride;
       if (x > w + radius * 2) break;
-      const demo = note.mode === 'demo';
-      if (note.judged || x < -radius || (demo && diff < -0.13)) continue;
-      const hidden = memory && note.mode === 'echo';
-      const r = radius * (demo ? 0.91 : 1);
+      if (note.judged || x < -radius) continue;
       c.save();
       c.translate(x, y);
-      if (demo) circle(0, 0, r + 3, '#ffd433', ink, 2);
-      circle(0, 0, r, hidden ? '#fffdf3' : colors[note.key], demo ? '#fff2a0' : ink, Math.max(2, r * 0.09));
-      if (hidden) {
-        circle(0, 0, r * 0.47, '#ecdfba');
-      } else {
-        c.scale(r * 0.058, r * 0.058);
-        c.fillStyle = '#ffeb68';
-        c.strokeStyle = ink;
-        c.lineWidth = 1.65;
-        c.fill(icons[note.key]);
-        c.stroke(icons[note.key]);
-      }
+      circle(0, 0, radius, colors[note.key], ink, Math.max(2, radius * 0.09));
+      c.scale(radius * 0.058, radius * 0.058);
+      c.fillStyle = '#ffeb68';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.65;
+      c.fill(icons[note.key]);
+      c.stroke(icons[note.key]);
       c.restore();
-      if (demo && h > 68) {
-        c.fillStyle = ink;
-        c.font = 'bold 12px sans-serif';
-        c.fillText('听', x, y - r - 12);
-      }
     }
     for (const burst of this.bursts) {
       const progress = (performance.now() - burst.time) / 330;
