@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 610 218" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="hai" d="m11 11 15 9M7 47l15 8M9 109l14-26M60 6 38 36M55 18h60M56 41h49l-9 75-19-1M56 41 42 97h74M36 70h86M77 53l3 5M73 81l3 5"/>
+    <path id="lai" d="m6 38 20-28M5 9Q31 22 21 109l-11 3M8 73l14-19M37 23h41M56 7v108M39 43h34v21H39zM54 70l-19 32m23-29 16 18M96 6 81 33M94 18h23l-10 21M87 86V43h33v44M104 61q2 43-23 53m29-16 14 14"/>
+    <path id="jie" d="M7 28h108M35 5v43M87 5v43M14 65h94l-4 31-19 1M51 65v51"/>
+    <path id="pai" d="M7 36h40M28 7v103H14M6 78l39-19M89 5 77 28M61 112V30h54v82M65 67h45M65 105h46"/>
+    <g id="letters">
+      <use xlink:href="#hai" transform="translate(39 38) rotate(-7)" stroke-width="var(--thickness,14)" stroke="var(--paint,#fff8df)"/>
+      <use xlink:href="#lai" transform="translate(173 17) rotate(-1)" stroke-width="var(--thin,12)" stroke="var(--paint,#fff8df)"/>
+      <use xlink:href="#jie" transform="translate(320 14) rotate(2)" stroke-width="var(--weight,18)" stroke="var(--paint,#ffdd3d)"/>
+      <use xlink:href="#pai" transform="translate(463 20) rotate(7)" stroke-width="var(--weight,18)" stroke="var(--paint,#ffdd3d)"/>
+    </g>
+  </defs>
+  <path fill="#10314b" d="m67 53 471-3-8 100-114-11-94 38-126-24-100-14Z"/>
+  <use xlink:href="#letters" y="10" style="--thickness:36;--thin:33;--weight:39;--paint:#10314b"/>
+  <use xlink:href="#letters" style="--thickness:36;--thin:33;--weight:39;--paint:#10314b"/>
+  <use xlink:href="#letters" y="5" style="--paint:#e99733"/>
+  <use xlink:href="#letters"/>
+  <g transform="translate(304 174) rotate(-3)" stroke="#10314b" stroke-width="7">
+    <path d="m-142-14-38-4 10 22-13 23 46 7 20-19m255-28 43-6-11 24 12 19-49 10-19-17" fill="#ce3126"/>
+    <rect x="-143" y="-25" width="286" height="51" rx="15" fill="#ff5443"/>
+    <text text-anchor="middle" x="3" y="10" font-family="Arial, sans-serif" font-size="29" font-style="italic" font-weight="1000" letter-spacing="4" fill="#fffbea" stroke="#fffbea" stroke-width="1">OTTER BEAT</text>
+    <path d="m-124 0h6m235 0h6" stroke="#ffe242" stroke-width="9"/>
+  </g>
+</svg>

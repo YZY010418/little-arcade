@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>海獭节拍 · OTTER BEAT</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="fetch" href="band.svg" crossorigin>
+  <link rel="preload" as="fetch" href="coast.svg" crossorigin>
+  <script type="module" src="game.mjs"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <path id="play" d="M6 4v16l14-8Z" fill="currentColor" stroke-linejoin="round"/>
+    <path id="pause" d="M8 5v14m8-14v14" stroke-width="4"/>
+    <path id="speaker" d="M2 9h4l5-5v16l-5-5H2Z" fill="currentColor"/>
+    <path id="loud" d="M15 8q4 4 0 8m3-12q8 8 0 16"/>
+    <path id="quiet" d="m16 9 6 6m0-6-6 6"/>
+    <path id="gear" d="M6 5h15M3 12h14M8 19h13M3 5h1m16 7h1M3 19h1M8 2v6m8 1v6M8 16v6" stroke-width="3"/>
+    <path id="book" d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
+    <path id="back" d="m15 5-7 7 7 7"/>
+    <path id="spark" d="m12 1 3.4 7.1 7.4 1.2-5.4 5.5 1.3 7.2-6.7-3.4L5.3 22l1.3-7.2-5.4-5.5 7.4-1.2Z"/>
+    <path id="bolt" d="M14 1 3 14h8l-2 9 12-14h-9Z"/>
+    <path id="clock" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2"/>
+    <path id="music" d="M8 18V5l13-2v13M8 9l13-2"/><g id="crotchets" fill="currentColor"><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></g>
+    <path id="retry" d="M4 9a9 9 0 1 1 0 7M3 3v7h7"/>
+    <path id="cross" d="m6 6 12 12M6 18 18 6"/>
+  </defs>
+</svg>
+<main id="game" data-mode="menu" data-sky="0">
+  <div id="coast" class="scene" aria-hidden="true"></div>
+  <div id="band" class="scene" aria-hidden="true"></div>
+  <nav>
+    <button class="circle" id="mute" aria-label="静音" title="静音"><svg viewBox="0 0 24 24"><use href="#speaker"/><use id="sound-icon" href="#loud"/></svg></button>
+    <button class="circle" id="settings" aria-label="声音与节拍设置" title="声音与节拍设置"><svg viewBox="0 0 24 24"><use href="#gear"/></svg></button>
+    <button class="circle" id="hold" aria-label="暂停" title="暂停 (Esc)" hidden><svg viewBox="0 0 24 24"><use href="#pause"/></svg></button>
+  </nav>
+  <section id="menu">
+    <h1><img src="logo.svg" alt="海獭节拍 OTTER BEAT"></h1>
+    <div class="select">
+      <div id="songs" role="group" aria-label="选择曲目"></div>
+      <div class="actions">
+        <button id="practice" class="raised"><svg viewBox="0 0 24 24"><use href="#book"/></svg>新手练习</button>
+        <button id="start" class="raised primary"><svg viewBox="0 0 24 24"><use href="#play"/></svg>开始演奏</button>
+      </div>
+    </div>
+  </section>
+  <section id="concert" hidden>
+    <header>
+      <div id="track"></div>
+      <div id="meter"><div></div></div>
+      <div id="score"></div>
+    </header>
+    <div id="direction"></div>
+    <div id="combo"><strong>0</strong>连击</div>
+    <div id="reaction"></div>
+    <div id="console">
+      <div id="lane">
+        <canvas aria-label="音符从右往左移动，进入圆圈时敲击对应的鼓"></canvas>
+        <div id="count"></div>
+      </div>
+      <div id="pads">
+        <button class="pad red" data-key="f"><svg viewBox="0 0 24 24"><use href="#spark"/></svg>咚<kbd>F</kbd></button>
+        <button class="pad blue" data-key="j"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg>哒<kbd>J</kbd></button>
+      </div>
+    </div>
+  </section>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <section id="options" hidden>
+      <h2>声音与节拍</h2>
+      <label>总音量 <output id="level-value"></output><input id="level" type="range" min="0" max="100" step="5"></label>
+      <label>判定偏移 <output id="offset-value"></output><input id="offset" type="range" min="-250" max="250" step="5"></label>
+      <p>跟着音乐打却总显示「慢了」，往右调；总显示「快了」，往左调。使用蓝牙耳机时可以多试几次。</p>
+      <label class="check"><input type="checkbox" id="memory">听力挑战</label>
+      <p>海鸥示范后，回奏的音符会隐藏颜色和图案。记住鼓声顺序，跟着空心拍点敲击。</p>
+      <button class="raised primary" id="done">完成</button>
+    </section>
+    <section id="break" hidden>
+      <h2>演奏暂停</h2>
+      <button class="raised primary" id="resume"><svg viewBox="0 0 24 24"><use href="#play"/></svg>继续演奏</button>
+      <button class="raised" id="restart">从头再来</button>
+      <button class="raised" id="return">返回选曲</button>
+    </section>
+    <section id="result" hidden>
+      <div id="report"></div>
+      <div class="actions">
+        <button class="raised" id="home">返回选曲</button>
+        <button class="raised primary" id="again">再来一次</button>
+      </div>
+    </section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</main>
+</body>
+</html>
