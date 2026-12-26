@@ -21,7 +21,7 @@ def pack(name,files):
     code='\n'.join(parts)
     if name=='amami':
         html=re.sub(r'url\((\w+\.jpg)\)',lambda m:'url('+image(folder/m[1])+')',html)
-        code=code.split("for(const name of ['cast','town','inside'])")[0]
+        code=re.sub(r"^for\(const name of \[.*?\]\)\{const img=new Image\(\);.*?\}$", "", code, flags=re.M)
     if name=='otter-beat':
         code=code.replace('new URLSearchParams(location.search)','new URLSearchParams(window.parent.location.search)')
         assets={f:read(folder/f) for f in ['club.svg','band.svg','coast.svg']}
@@ -31,7 +31,7 @@ def pack(name,files):
     html=html.replace('href="./"','href="#" onclick="window.location.reload();return false"')
     return re.sub(r'<script [^>]+src="[^"]+"[^>]*></script>|<script src="[^"]+"[^>]*></script>',lambda _:'<script type="module">\n'+code+'\n</script>',html)
 games={
-    'amami':pack('amami',['case.mjs','art.mjs','game.mjs']),
+    'amami':pack('amami',['case.mjs','art.mjs','coast.mjs','game.mjs']),
     'paper-survivor':pack('paper-survivor',['game.js']),
     'otter-beat':pack('otter-beat',['score.mjs','jazz.mjs','parade.mjs','ensemble.mjs','tide.mjs','music.mjs','scenes.mjs','lane.mjs','game.mjs']),
     'last-ember':pack('last-ember',['world.js','engine.js','renderer.js','main.js'])

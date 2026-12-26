@@ -16,7 +16,7 @@
     <div class="serial"><i></i> 白石侦探手记　/　卷一</div>
     <h1>雨见站<span>的</span><br>末班车<span class="stamp">雨<br>見</span></h1>
     <div class="eng">LAST TRAIN AT AMAMI</div>
-    <p>“澪，末班车来了。我走啦。”<br>哥哥的声音从空无一人的站台传来。</p>
+    <p>“澪，末班车来了。我走啦。”<br>空站台上，铁喇叭里传来哥哥的声音。</p>
     <div class="startrow"><button id="start" data-do="start">开始调查</button><button id="reset" hidden data-do="reset">重新开始</button></div>
     <small id="save-note">一九九七年　十月二十四日　雨</small>
   </div>
@@ -24,8 +24,9 @@
 <main hidden id="world">
   <header>
     <div><small id="chapter"></small><h2 id="location"></h2></div>
+    <button id="locator" data-do="map" aria-label="查看雨见町全图"><i></i></button>
     <nav>
-      <button data-do="map" id="map"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg>地图</button>
+      <button data-do="map" id="map"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg><span>全图</span></button>
       <button data-do="book" id="book"><svg viewBox="0 0 24 24"><path d="M5 2h15v20H5ZM2 7h5m-5 5h5m-5 5h5M10 7h6"/></svg>手记<span></span></button>
       <button data-do="board" id="board"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>推理</button>
       <button data-do="options" id="settings" aria-label="选项"><svg viewBox="0 0 24 24"><path d="M2 6h7m5 0h8M2 17h12m5 0h3"/><circle cx="11" cy="6" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
@@ -34,10 +35,26 @@
   <div class="objective"><span id="goal"></span><button data-do="help">思路</button></div>
   <section id="view">
     <div id="ambient" class="scene"></div>
-    <div id="stage" class="scene">
+    <div id="stage">
+      <div id="panorama"></div>
       <canvas id="actors" width="960" height="600"></canvas>
       <div id="spots"></div>
     </div>
+    <section id="atlas" aria-label="雨见町全图" hidden>
+      <div id="chartframe"><div id="bay">
+        <div class="chart-title"><b>雨见町</b><small>AMAMI　1997</small></div>
+        <div class="north">北</div>
+        <svg viewBox="0 0 1536 1024" aria-hidden="true">
+          <polyline id="road"></polyline><polyline id="course"></polyline>
+        </svg>
+        <div id="landmarks"></div>
+        <div id="here" aria-label="澪的位置"><i></i></div>
+      </div></div>
+      <button id="zoom" aria-label="放大地图" aria-pressed="false">＋</button>
+      <div id="chartnote"></div>
+    </section>
+    <div id="stick" hidden><i></i></div>
+    <div id="radio" hidden aria-hidden="true"><div class="speaker"><i></i><i></i><i></i></div></div>
     <div id="caption"></div>
   </section>
   <div id="walkbar">

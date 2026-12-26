@@ -54,7 +54,7 @@ for (const file of walk(sourceRoot)) {
 }
 
 const games = {
-  'amami': ['art.mjs', 'case.mjs', 'game.mjs', 'style.css', 'cast.jpg', 'town.jpg', 'inside.jpg', 'cover.jpg'],
+  'amami': ['coast.mjs', 'coast.jpg', 'bay.jpg', 'harbor.jpg', 'art.mjs', 'case.mjs', 'game.mjs', 'style.css', 'cast.jpg', 'town.jpg', 'inside.jpg', 'cover.jpg'],
   'paper-survivor': ['game.js'],
   'last-ember': ['main.js', 'renderer.js', 'engine.js', 'world.js'],
   'otter-beat': [

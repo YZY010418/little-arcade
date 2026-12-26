@@ -1,4 +1,5 @@
-import {people,acts,chapters,arrival,placeNames,routes,openPlace,locks,initial,has,gain,exhibits,sites,witnesses,anecdotes,puzzles,trial,finale,tail,bonus,afterword,otherSide,nextStep} from './case.mjs';
+import {waterfront,coastLength,strip,roadX,onRoad,entrances,entrance,outsideX,landmarkX,direction,itinerary,doorstep,bayPoint,nearestRoad,pathBetween} from './coast.mjs';
+import {people,acts,chapters,arrival,placeNames,openPlace,locks,initial,has,gain,exhibits,sites,witnesses,anecdotes,puzzles,trial,finale,tail,bonus,afterword,otherSide,nextStep} from './case.mjs';
 import {paintPerson,mark,documentArt,sealSample,negative,doors,timeline} from './art.mjs';
 const el=id=>document.getElementById(id),panel=el('panel'),canvas=el('actors'),ctx=canvas.getContext('2d');
 const slot='amami-case-v1';
@@ -49,7 +50,22 @@ function effect(hz=850,end=280,vol=.065,dur=.055,delay=0){
 }
 function whistle(){
  for(const hz of [321,337,478])effect(hz,hz*.966,.062,2);
- for(let i=0;i<8;i++)effect(0,0,.084,.12,.18*i+.27);
+ for(const offset of [0,.69]){
+  for(let i=0;i<3;i++)effect(0,0,.084,.12,.19*i+.27+offset)
+ }
+}
+// Mechanical relay and two short bursts of radio static. The words stay silent.
+function paRelay(){
+ if(!audio||muted)return;
+ effect(0,0,.13,.042);effect(470,137,.074,.072,.03);
+ for(const delay of [.085,.36]){
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  const at=audio.currentTime+delay;
+  src.buffer=noise;filter.type='bandpass';filter.frequency.value=2150;filter.Q.value=.76;
+  gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.112,at+.035);
+  gain.gain.exponentialRampToValueAtTime(.001,at+(delay>.1?.85:.23));
+  src.connect(filter).connect(gain).connect(audio.destination);src.start(at);src.stop(at+1)
+ }
 }
 function tone(id){
  if(id==='timer'||id==='sync')whistle();
@@ -76,16 +92,26 @@ function button(content,fn,cls='',extra=''){
  const key=String(++uid);events.set(key,fn);
  return '<button data-key="'+key+'" class="'+cls+'" '+extra+'>'+content+'</button>';
 }
+function endTransmission(){
+ if(!el('radio').hidden){
+  effect(0,0,.085,.055);effect(318,152,.043,.06);
+  el('radio').hidden=true
+ }
+}
 function close(){
+ endTransmission();
+ el('world').classList.remove('reading');
  panel.close();events.clear();escapeFn=null;nextFn=null;focusStage();
 }
 function focusStage(){window.focus();document.activeElement?.blur()}
-function clearInput(){dest=null;held.clear();walking=false}
+function clearInput(){cancelWalk();held.clear();releaseStick()}
 function display(html,cls,back){
  clearInput();escapeFn=back;nextFn=null;
+ if(overview)toggleMap(false);
+ if(!cls.includes('transmission'))endTransmission();
  el('toast').hidden=true;
  el('caption').textContent='';
- panel.className=cls;panel.innerHTML=html;
+ el('world').classList.toggle('reading',cls.includes('novel'));panel.className=cls;panel.innerHTML=html;
  if(!panel.open)panel.showModal();
  panel.scrollTop=0;panel.tabIndex=-1;panel.focus({preventScroll:true});
  const ids=new Set([...panel.querySelectorAll('[data-key]')].map(b=>b.dataset.key));
@@ -100,11 +126,22 @@ function story(raw,done=close,heading='白石澪 · 手记',remember=false,back=
  function showPage(){
   if(remember){s.page=n;save()}
   let line=pages[n],id=null;
-  if(line[0]==='~'){if(line.includes('汽笛'))whistle();else tone('call');line=line.slice(1)}
+  if(line[0]==='~'){if(line.includes('汽笛')){whistle();effect(1860,1640,.035,.23,.28)}else tone('call');line=line.slice(1)}
   if(/^\d>/.test(line)){id=Number(line[0]);line=line.slice(2)}
+  const live=line.startsWith('PA>'),replay=line.startsWith('REC>'),radio=live||replay;
+  if(remember&&s.story===0){
+   el('chapter').textContent='序章  /  '+(n<5?'21:15':'21:17');
+   el('goal').textContent='雨见线停运的最后一夜'
+  }
+  if(radio){
+   line=line.slice(live?3:4);paRelay();
+   if(live)el('radio').hidden=false
+  }
   const advance=()=>{if(n+1<pages.length){n++;showPage()}else done()};
-  const body='<div class="page">'+(id!==null?portrait(id):'')+'<div class="words"><div class="by"><b id="heading">'+(id!==null?people[id][0]:heading)+'</b>'+label(id!==null?people[id][1]:'雨 見')+'</div><div class="prose">'+line+'</div></div></div>';
-  display(body+'<div class="pagefoot">'+(n?button('‹ 上一页',()=>{n--;showPage()}):'')+label((n+1)+' / '+pages.length)+(!remember?button('收起',back):'')+button(n+1<pages.length?'继续':'读完',advance,'advance')+'</div>','novel',remember?null:back);
+  const speaker=radio?mark('speaker')+(live?'站台广播':'录音回放'):id!==null?people[id][0]:heading;
+  const role=radio?'白石律的声音':id!==null?people[id][1]:'雨 見';
+  const body='<div class="page">'+(id!==null?portrait(id):'')+'<div class="words"><div class="by"><b id="heading">'+speaker+'</b>'+label(role)+'</div><div class="prose">'+line+'</div></div></div>';
+  display(body+'<div class="pagefoot">'+(n?button('‹ 上一页',()=>{n--;showPage()}):'')+label((n+1)+' / '+pages.length)+(!remember?button('收起',back):'')+button(n+1<pages.length?'继续':'读完',advance,'advance')+'</div>','novel'+(radio?' transmission':''),remember?null:back);
   nextFn=advance;
  }
  showPage()
@@ -137,7 +174,7 @@ function inspect(id,back=close){
 }
 function mainStory(){
  story(chapters[s.story],()=>{
-  s.story=null;s.page=0;save();close();render();caption(s.act===0?'点金色菱形走近调查，点地面或用方向键移动。':arrival(s.place,s.act));
+  s.story=null;s.page=0;save();close();render();caption(s.act===0?'沿街拖动或按方向键行走。点菱形调查，点门牌进屋。':arrival(s.place,s.act));
  },acts[s.act][1],true)
 }
 function enter(act){
@@ -157,18 +194,25 @@ function start(fresh=false){
 function restart(){
  sheet('从头调查？','重新开始','<p>这会替换这台设备上《雨见站的末班车》的进度。其他游戏不受影响。</p>'+buttons(button('取消',close),primary('确认重新开始',()=>start(true))));
 }
-function outdoor(){return !s||[0,3].includes(s.place)}
-const pos=i=>'background-position:'+(i%2?100:0)+'% '+(i%4>=2?100:0)+'%';
-const ground=i=>'scene '+(i<4?'town':'inside');
-let dest=null,walking=false,face=1,near='',held=new Set(),lastFrame=0,lastRain=0,nextFoot=0;
-function travel(i){
- if(!openPlace(s,i)){toast(locks[i]);return}
- close();clearInput();s.place=i;s.x=47;s.y=90;face=1;markVisit();render();caption(arrival(i,s.act));save()
-}
+const stage=el('stage'),spots=el('spots'),atlas=el('atlas'),bay=el('bay'),panorama=el('panorama');
+const isActor=id=>/^p\d$/.test(id);
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+const outdoor=()=>!s||!!strip(s.place);
+const ground=i=>'scene '+(i>=8?'coast':i===3?'harbor':i<4?'town':'inside');
+const pos=i=>'background-position:'+(i<8&&i%2?100:0)+'% '+((i>=8?i===9:i!==3&&i%4>=2)?100:0)+'%';
+const titleFor=id=>['雨见站台','汐见屋','二〇三室','渔港','信号室','照相馆','灯塔','旧隧道','站前街','北岸海堤'][id];
+const hereX=()=>roadX(s.place,s.x);
+let route=[],walking=false,face=1,near,held=new Set(),lastFrame=0,lastRain=0,nextFoot=0;
+let camera=0,span=100,points=[],gesture=null,stick=null,overview=false,goal=null,drawnPlace;
+const isNavigating=()=>goal!==null;
 function markVisit(){if(!s.found.includes(s.place))s.found.push(s.place)}
-function adjacent(dir){
- const list=routes[s.place].filter(i=>openPlace(s,i));
- return dir<0?list[0]:list.at(-1)
+function cancelWalk(){
+ route=[];goal=null;walking=false;
+}
+function syncPlace(){
+ el('location').textContent=placeNames[s.place];
+ el('ambient').className=ground(s.place);el('ambient').style.cssText=pos(s.place);
+ markVisit();ambience()
 }
 function spotDone(id){
  if(id==='file'&&s.act===3)return got('file');
@@ -189,92 +233,294 @@ function ready(){
  return s.act<4?puzzles[s.act][0].every(got)&&!(s.act===2&&got('located')):s.act===4&&trial.every(q=>got(q[2]))
 }
 function render(){
- const i=s.place;
- markVisit();
- for(const name of ['stage','ambient']){
-  const node=el(name);node.className=ground(i);node.style.cssText=pos(i)
- }
- el('location').textContent=placeNames[i];
+ syncPlace();
  el('chapter').textContent=acts[s.act][0]+'  /  '+acts[s.act][2];
  el('goal').textContent=s.act===2&&got('located')?'赶往旧隧道，找到泵房。':acts[s.act][3];
  el('board').classList.toggle('ready',ready());
  el('book').title=s.facts.length+' 件记录';
- el('prev').textContent='‹ '+placeNames[adjacent(-1)];
- el('next').textContent=placeNames[adjacent(1)]+' ›';
- if(adjacent(1)===adjacent(-1))el('next').textContent='地图 ›';
- el('spots').innerHTML=sites[i].map(([id,x,y,title])=>'<button aria-label="'+title+'" data-spot="'+id+'" class="pin '+(id[0]==='p'&&id.length===2?'witness ':'')+(spotDone(id)?'read':'')+'" style="left:'+x+'%;top:'+(id[0]==='p'&&id.length===2?y-15:y)+'%"><i></i><span>'+title+'</span></button>').join('');
- near=null;updateNear();ambience()
+ const out=outdoor(),length=out?coastLength:100;
+ const scenery=out?waterfront:[{id:s.place,left:0,width:100}];
+ stage.classList.toggle('street',out);
+ if(drawnPlace!==(out?'coast':s.place)){
+  panorama.innerHTML=scenery.map(({id,left,width})=>
+   '<div class="'+ground(id)+'" style="left:'+100*left/length+'%;width:'+100*width/length+'%;'+pos(id)+'"></div>').join('');
+  drawnPlace=out?'coast':s.place
+ }
+ points=scenery.flatMap(({id:area})=>sites[area].map(([id,x,y,name])=>({id,name,area,x:roadX(area,x),y})));
+ const gate=(to,x,y,name)=>points.push({to,x,y,name,id:'entry-'+to});
+ if(out){
+  for(const {room,x,y} of entrances)gate(room,x,y,titleFor(room));
+ }else{
+  const exit=s.place===2?1:onRoad(entrance(s.place).x).place;
+  gate(exit,6,88,s.place===2?'下楼':'出门');
+  if(s.place===1)gate(2,92,85,'二〇三室')
+ }
+ spots.innerHTML=points.map(({id,x,y,name,to})=>{
+  const witness=isActor(id),door=to!==undefined;
+  const cls=door?'entry'+(!openPlace(s,to)?' locked':'')+(!out?' indoor':''):witness?'witness':spotDone(id)?'read':'';
+  const content=door?'<span><b>'+(openPlace(s,to)?(out?'↑':x<20?'‹':'↗'):'◇')+'</b>'+name+'</span>':'<i></i><span>'+name+'</span>';
+  return '<button aria-label="'+name+'" data-spot="'+id+'" class="pin '+cls+'" style="left:'+x*100/length+'%;top:'+(witness?y-15:y)+'%">'+content+'</button>'
+ }).join('');
+ for(const [i,node] of [...spots.children].entries())points[i].node=node;
+ syncSize();updateNear();updateMap()
 }
-const isActor=id=>/^p\d$/.test(id);
-function stand([id,x,y]){
- return {x:isActor(id)?x+(s.x>x?10:-10):Math.min(94,Math.max(6,x)),y:isActor(id)?y+3:Math.max(77,Math.min(91,y+22))};
+function syncSize(){
+ if(!s)return;
+ span=outdoor()?clamp(stage.clientWidth/Math.max(1,stage.clientHeight)*62.5,100,190):100;
+ const width=100*(outdoor()?coastLength:100)/span+'%';
+ panorama.style.width=spots.style.width=width;
+ const w=Math.round(span*9.6);
+ if(canvas.width!==w)canvas.width=w;
+ follow()
+}
+new ResizeObserver(syncSize).observe(stage);
+function follow(){
+ const x=hereX();
+ camera=outdoor()?clamp(x-span*.5,0,coastLength-span):0;
+ const pan='translate3d('+(-camera*100/(outdoor()?coastLength:100))+'%,0,0)';
+ panorama.style.transform=spots.style.transform=pan;
+ for(const p of points){
+  const visible=p.x>=camera&&p.x<=camera+span;
+  if(p.node.hidden===visible)p.node.hidden=!visible
+ }
+}
+function stand(p){
+ if(p.to!==undefined)return {x:outdoor()?p.x:p.x<20?5:95,y:outdoor()?76:89};
+ return {x:isActor(p.id)?p.x+(hereX()>p.x?9:-9):p.x,y:isActor(p.id)?p.y+4:clamp(p.y+22,78,91)}
 }
 function updateNear(){
- let best=Infinity,spot;
- for(const item of sites[s.place]){
-  const p=stand(item),d=Math.hypot((p.x-s.x)*1.55,p.y-s.y);
-  if(d<best){best=d;spot=item}
+ const x=hereX();
+ let best=Infinity;
+ for(const p of points){
+  const v=stand(p);
+  const d=Math.hypot((v.x-x)*1.6,v.y-s.y)-(p.to!==undefined?4:0);
+  if(d<best){best=d;near=p}
  }
- const id=spot[0];
- if(near!==id||el('spots').dataset.isClose!==String(best<14)){
-  el('spots').dataset.isClose=String(best<14);near=id;
-  for(const node of el('spots').children)node.classList.toggle('near',node.dataset.spot===id&&best<14);
-  el('action').textContent=(isActor(id)?'交谈 · ':'调查 · ')+spot[3];
+ for(const p of points)p.node.classList.toggle('near',p===near&&best<14);
+ const names=outdoor()?[-1,1].map(sign=>direction(x,sign,s.place)?.place):[s.place===2?1:onRoad(entrance(s.place).x).place,s.place===1?2:undefined];
+ const action=overview?(isNavigating()?'停止带路':'回到现场'):
+  near.to!==undefined?(outdoor()?'进入 · ':'')+near.name:(isActor(near.id)?'交谈 · ':'调查 · ')+near.name;
+ if(el('action').textContent!==action)el('action').textContent=action;
+ for(const [j,key] of ['prev','next'].entries()){
+  const btn=el(key),id=names[j];
+  const text=id===undefined?'':j?' '+titleFor(id)+' ›':'‹ '+titleFor(id);
+  if(btn.textContent!==text){btn.textContent=text;btn.disabled=id===undefined}
+  btn.dataset.target=id??'';
  }
 }
-function approach(id){
- const spot=sites[s.place].find(it=>it[0]===id);
- dest={...stand(spot),id};
+function walkOut(){
+ const to=s.place===2?1:onRoad(entrance(s.place).x).place;
+ clearInput();route=[{x:5,y:90,door:to}];goal={to,x:outsideX(s)};updateNear();updateMap()
+}
+function activate(p){
+ if(!p||panel.open)return;
+ if(p.to!==undefined)return !outdoor()&&p.x<20?walkOut():travel(p.to);
+ cancelWalk();route=[{...stand(p),spot:p.id}];el('caption').textContent=''
+}
+function crossDoor(to){
+ if(!openPlace(s,to)){cancelWalk();toast(locks[to]);return}
+ const from=s.place;
+ Object.assign(s,doorstep(from,to));face=from===2?-1:1;
+ effect(0,0,.055,.15);effect(167,96,.038,.19,.08);
+ render();save();
+ if(!overview&&!reduced)stage.animate([{opacity:.28},{opacity:1}],{duration:260});
+}
+function goTo(x,y){
+ cancelWalk();
+ route=[{x:clamp(x,4,(outdoor()?coastLength:100)-4),y:clamp(y,74,96)}];
  el('caption').textContent=''
 }
-el('stage').addEventListener('click',e=>{
- if(panel.open)return;
- const b=e.target.closest('[data-spot]');
- if(b)return approach(b.dataset.spot);
- const r=el('stage').getBoundingClientRect();
- dest={x:(e.clientX-r.x)/r.width*100,y:(e.clientY-r.y)/r.height*100};
- dest.x=Math.max(4,Math.min(96,dest.x));dest.y=Math.max(74,Math.min(96,dest.y));
- el('caption').textContent=''
-});
+function travel(to,x=landmarkX(to)){
+ if(to!==null&&!openPlace(s,to)){cancelWalk();updateNear();updateMap();save();toast(locks[to]);return}
+ if(panel.open)close();
+ clearInput();el('toast').hidden=true;el('caption').textContent='';
+ route=itinerary(s.place,to,x);
+ if(!route.length){toggleMap(false);return}
+ goal={to,x};updateNear();updateMap()
+}
+function arrive(){
+ const leg=route.shift();
+ if(leg.door!==undefined)crossDoor(leg.door);
+ if(route.length)return;
+ const target=goal?.to;
+ cancelWalk();save();
+ if(target!=null){
+  toggleMap(false);
+  caption(arrival(s.place,s.act))
+ }
+ updateNear();updateMap();
+ if(leg.spot)interact(leg.spot)
+}
+function moveTo(x,y){
+ const before=s.place;
+ if(outdoor())Object.assign(s,onRoad(clamp(x,4,coastLength-4)));
+ else s.x=clamp(x,4,96);
+ s.y=clamp(y,74,96);
+ if(before!==s.place){
+  syncPlace();save();
+  if(!isNavigating()&&!overview)caption(arrival(s.place,s.act));
+ }
+ follow();updateNear();updateMap()
+}
 function walk(dt,t){
  let dx=Number(held.has('right'))-Number(held.has('left')),dy=Number(held.has('down'))-Number(held.has('up'));
- if(dx||dy){dest=null;dy*=1.55}
- if(dest){
-  dx=dest.x-s.x;dy=dest.y-s.y;
-  if(Math.hypot(dx,dy/1.6)<Math.max(dt*44,.08)){
-   const {id,x,y}=dest;dest=null;s.x=x;s.y=y;walking=false;save();updateNear();
-   if(id)interact(id);
+ if(stick)({dx,dy}=stick);
+ const manual=!!(dx||dy);
+ if(manual){
+  if(route.length)cancelWalk();
+  if(overview&&!outdoor()){
+   walkOut();return
+  }
+  if(overview){dx=dx||-dy;dy=0}
+  dy*=1.6
+ }
+ const x=hereX(),step=dt*(isNavigating()?overview?144:105:52);
+ if(route.length){
+  const leg=route[0];
+  dx=leg.x-x;dy=leg.y-s.y;
+  if(Math.hypot(dx,dy/1.6)<=Math.max(step,.08)){
+   moveTo(leg.x,leg.y);arrive();return
+  }
+ }
+ if(!dx&&!dy){
+  if(walking){walking=false;save()}
+  return
+ }
+ const amount=step/Math.hypot(dx,dy/1.6),nx=x+dx*amount,ny=s.y+dy*amount;
+ if(manual&&!overview){
+  const through=outdoor()&&ny<74?entrances.find(d=>Math.abs(d.x-x)<8)?.room:
+   !outdoor()&&(nx<4||ny>96)?(s.place===2?1:onRoad(entrance(s.place).x).place):
+   s.place===1&&nx>96?2:undefined;
+  if(through!==undefined){
+   clearInput();crossDoor(through);
+   if(s.place===through)caption(arrival(s.place,s.act));
    return
   }
  }
- walking=!!(dx||dy);
- if(!walking)return;
  if(dx)face=dx>0?1:-1;
- const amount=44*dt/Math.hypot(dx,dy/1.6);
- s.x=Math.max(4,Math.min(96,s.x+dx*amount));s.y=Math.max(74,Math.min(96,s.y+dy*amount));
- updateNear();
- if(t>nextFoot){nextFoot=t+265;effect(110,55,.048,.11);effect(0,0,.024,.065)}
+ const prevY=s.y;
+ moveTo(nx,ny);walking=x!==hereX()||s.y!==prevY;
+ if(t>nextFoot&&walking){nextFoot=t+(isNavigating()?175:250);effect(110,55,.04,.11);effect(0,0,.021,.065)}
 }
+function releaseStick(){
+ gesture=null;stick=null;el('stick').hidden=true
+}
+stage.addEventListener('pointerdown',e=>{
+ if(panel.open||!e.isPrimary||e.button)return;
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.target.closest('[data-spot]')};
+ stage.setPointerCapture(e.pointerId)
+});
+stage.addEventListener('pointermove',e=>{
+ if(e.pointerId!==gesture?.id)return;
+ let dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+ const r=Math.hypot(dx,dy);
+ if(!stick&&r<10)return;
+ if(!stick){cancelWalk();el('caption').textContent=''}
+ const pad=el('stick'),rect=el('view').getBoundingClientRect();
+ pad.hidden=false;pad.style.left=gesture.x-rect.left+'px';pad.style.top=gesture.y-rect.top+'px';
+ const k=Math.min(1,30/Math.max(1,r));
+ pad.firstElementChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+ stick=r<7?{dx:0,dy:0}:{dx:Math.abs(dx)<r*.18?0:dx,dy:Math.abs(dy)<r*.18?0:dy}
+});
+stage.addEventListener('pointerup',e=>{
+ if(e.pointerId!==gesture?.id)return;
+ const {button}=gesture,dragged=!!stick;
+ releaseStick();
+ if(dragged||panel.open)return;
+ if(button)return activate(points.find(p=>p.id===button.dataset.spot));
+ const r=stage.getBoundingClientRect();
+ goTo(camera+(e.clientX-r.left)*span/r.width,(e.clientY-r.top)*100/r.height)
+});
+for(const ev of ['lostpointercapture','pointercancel'])stage.addEventListener(ev,e=>{if(e.pointerId===gesture?.id)releaseStick()});
+spots.addEventListener('click',e=>{
+ if(e.detail===0)activate(points.find(p=>p.id===e.target.closest('button')?.dataset.spot))
+});
+
+// Labels sit above the actual buildings. A room in the inn uses the inn's road position.
+const labelsOnBay=[[4,29,34],[0,12,30],[1,29,66],[2,29,52],[5,49,92],[3,59,42],[6,78,16],[7,89,7]];
+const roadNames=[[8,35,89],[9,81,52]];
+el('road').setAttribute('points',pathBetween(0,coastLength));
+el('landmarks').innerHTML=[...labelsOnBay,...roadNames].map(([id,x,y])=>
+ '<button class="'+(id>=8?'road-name':'')+'" data-place="'+id+'" style="left:'+x+'%;top:'+y+'%"><span>'+(id===2?'2F · ':'')+titleFor(id)+'</span></button>').join('');
+function updateMap(){
+ const x=outsideX(s),[u,v]=bayPoint(x);
+ for(const n of [el('locator').firstElementChild,el('here')]){
+  n.style.left=u/15.36+'%';n.style.top=v/10.24+'%'
+ }
+ if(!overview)return;
+ if(walking&&chartframe.classList.contains('zoomed')){
+  chartframe.scrollLeft=u/1536*bay.offsetWidth-chartframe.clientWidth/2;
+  chartframe.scrollTop=v/1024*bay.offsetHeight-chartframe.clientHeight/2
+ }
+ for(const b of el('landmarks').children){
+  const id=+b.dataset.place;
+  b.classList.toggle('current',s.place===id);b.classList.toggle('locked',!openPlace(s,id));
+  b.classList.toggle('target',goal?.to===id)
+ }
+ el('course').setAttribute('points',goal?pathBetween(x,goal.x):'');
+ const info=goal?'带路中　·　'+(goal.to===null?'沿海道路':placeNames[goal.to]):'点路面行走，点地名沿路前往。';
+ if(el('chartnote').textContent!==info)el('chartnote').textContent=info
+}
+const chartframe=el('chartframe');
+function zoomMap(large){
+ chartframe.classList.toggle('zoomed',large);
+ el('zoom').textContent=large?'−':'＋';
+ el('zoom').setAttribute('aria-label',large?'缩小地图':'放大地图');
+ el('zoom').setAttribute('aria-pressed',String(large));
+ if(large){
+  const [x,y]=bayPoint(outsideX(s));
+  chartframe.scrollLeft=x/1536*bay.offsetWidth-chartframe.clientWidth/2;
+  chartframe.scrollTop=y/1024*bay.offsetHeight-chartframe.clientHeight/2
+ }
+}
+el('zoom').addEventListener('click',()=>zoomMap(!chartframe.classList.contains('zoomed')));
+function toggleMap(visible){
+ overview=visible;atlas.hidden=!visible;
+ if(!visible)zoomMap(false);
+ el('toast').hidden=true;
+ stage.inert=visible;
+ el('view').classList.toggle('chart',visible);
+ el('map').setAttribute('aria-pressed',String(visible));el('map').querySelector('span').textContent=visible?'现场':'全图';
+ el('caption').textContent='';updateNear();updateMap();
+}
+function mapPage(){
+ if(panel.open)close();
+ toggleMap(!overview)
+}
+bay.addEventListener('click',e=>{
+ const target=e.target.closest('[data-place]');
+ if(target){const to=+target.dataset.place;travel(to,to===9?401:landmarkX(to));return}
+ const r=bay.getBoundingClientRect();
+ const u=(e.clientX-r.left)*1536/r.width,v=(e.clientY-r.top)*1024/r.height;
+ // Let the player touch a facade as well as its name.
+ for(const [id,x,y,radius] of [[4,399,422,47],[0,218,416,119],[1,441,736,90],[5,768,758,60],[3,922,541,94],[6,1244,305,72],[7,1449,166,65]]){
+  if(Math.hypot(u-x,v-y)<radius)return travel(id)
+ }
+ const {x,distance}=nearestRoad(u,v);
+ if(distance<100)return travel(null,clamp(x,4,coastLength-4));
+ toast('沿亮起的海岸路行走，或点一处地名。')
+});
 const rain=el('rain'),rc=rain.getContext('2d');
 function size(){rain.width=innerWidth;rain.height=innerHeight}
 window.addEventListener('resize',size);size();
 function frame(t){
  const dt=Math.min(.05,(t-lastFrame)/1000);
- if(t-lastFrame>24){
+ if(t-lastFrame>12){
  lastFrame=t;
  if(s){
   if(!panel.open)walk(dt,t);
-  ctx.clearRect(0,0,960,600);
-  const actors=sites[s.place].filter(([id])=>isActor(id)).map(([id,x,y])=>[+id[1],x,y]);
-  actors.push([0,s.x,s.y]);
+  ctx.clearRect(0,0,canvas.width,600);
+  const actors=points.filter(p=>isActor(p.id)&&!p.node.hidden&&s.story!==0).map(p=>[+p.id[1],p.x,p.y]);
+  actors.push([0,hereX(),s.y]);
   for(const [id,x,y] of actors.sort((a,b)=>a[2]-b[2])){
-    paintPerson(ctx,id,x*9.6,y*6,3.15+(y-77)*.036,id?(x>s.x?-1:1):face,!id&&walking,t,outdoor());
+   paintPerson(ctx,id,(x-camera)*9.6,y*6,2.64+(y-77)*.029,id?(x>hereX()?-1:1):face,!id&&walking,t,outdoor());
   }
-  if(dest&&!dest.id){ctx.beginPath();ctx.ellipse(dest.x*9.6,dest.y*6,12,4,0,0,7);ctx.strokeStyle='#ffdaa6';ctx.stroke()}
+  const dst=route[0];
+  if(dst&&!dst.spot){ctx.beginPath();ctx.ellipse((dst.x-camera)*9.6,dst.y*6,12,4,0,0,7);ctx.strokeStyle='#ffdaa6';ctx.stroke()}
  }
  if(t-lastRain>34){
  lastRain=t;rc.clearRect(0,0,rain.width,rain.height);
- if(outdoor()&&!reduced&&!s?.ending){
+ if(!overview&&outdoor()&&!reduced&&!s?.ending){
   const w=rain.width,h=rain.height;
   rc.save();
   if(s){const b=el('view').getBoundingClientRect();rc.beginPath();rc.rect(b.left,b.top,b.width,b.height);rc.clip()}
@@ -290,15 +536,8 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
-function mapPage(){
- const places=placeNames.map((name,i)=>{
-  const open=openPlace(s,i);
-  return button('<div class="thumb '+ground(i)+'" style="'+pos(i)+'"></div><span><b>'+name+'</b>'+label(i===s.place?'当前地点':open?(s.found.includes(i)?'去过':'可前往'):locks[i])+'</span>',()=>travel(i),'choice '+(i===s.place?'selected':''),open?'':'disabled');
- }).join('');
- sheet('雨见町','沿海一线　/　点击地点前往','<p class="note">可直接前往已开放的地点。走访过的地方也会随案情发生变化。</p><div class="grid">'+places+'</div>',close,'wide');
-}
 function options(){
- sheet('夜行须知','调查选项','<p>点地面行走，点发光的菱形或人物，澪会走近调查。也可用方向键或 WASD 移动，按 E 调查附近，M 打开地图，J 看手记。空格或回车翻页。</p><p>先听口供，再从谈话中出示物证。推理需要选出相互印证的材料。没有倒计时，误判也可以重来。</p><p class="note">'+(saveOK?'本机自动保存。':'浏览器不允许写入存档，请勿关闭此页。')+'</p>'+buttons(button(muted?'开启环境音':'关闭环境音',()=>{muted=!muted;try{localStorage.setItem(slot+'-quiet',muted?'1':'0')}catch{}if(!muted)sound();ambience();options()}),button('从头调查',restart),primary('继续',close)));
+ sheet('夜行须知','调查选项','<p>点地面、拖动画面或按方向键 / WASD 沿街行走。点门牌或到门前按 ↑ 进屋，向下走出门。汐见屋右侧可以上楼。点金色菱形或人物，或按 E 走近调查。</p><p>M 展开全图。点道路或地名让澪步行前往，途中可随时改方向。J 看手记，空格或回车翻页。</p><p>先听口供，再从谈话中出示物证。推理需要选出相互印证的材料。没有倒计时，误判也可以重来。</p><p class="note">'+(saveOK?'本机自动保存。':'浏览器不允许写入存档，请勿关闭此页。')+'</p>'+buttons(button(muted?'开启环境音':'关闭环境音',()=>{muted=!muted;try{localStorage.setItem(slot+'-quiet',muted?'1':'0')}catch{}if(!muted)sound();ambience();options()}),button('从头调查',restart),primary('继续',close)));
 }
 function help(){
  const hints=[
@@ -327,7 +566,7 @@ function journal(tab=0){
    ['21:04','ambush',got('sync')?'律报时，随即暂停。':'律报时。紧接着是闷响，间隔尚待确认。'],
    ['21:05','alibi','凛与桐生在汐见屋合影。'],['21:06','order','站长封闭西、中两室。'],
    ['21:11','punch','二号钳归还。'],['21:12','relay','木户开始人工值班，连续到 21:20。'],['21:12','women','凛和美津报案，通话至 21:20。'],
-   ['21:14','sync','律在旧隧道遇袭。'],['21:16','sync','钢门落销。'],['21:17',null,'汽笛与哥哥的声音。']
+   ['21:14','sync','律在旧隧道遇袭。'],['21:16','sync','钢门落销。'],['21:17',null,'听见汽笛。站台喇叭里传来哥哥的告别。']
   ];
   content=timelineData.filter(([,id])=>!id||got(id)).map(([t,,line])=>'<p>'+label(t)+'　'+line+'</p>').join('');
  }
@@ -533,7 +772,7 @@ function finalBoard(){
 function conclusion(){
  if(!got('book')||!got('rehearsal'))return sheet('清点委托物','结案前','<p>还缺一份原始材料。'+(!got('book')?'去旅馆柜台，把那晚的住客簿也带上。':'去二〇三检查哥哥的录音机。')+'</p>'+buttons(primary('去调查',()=>travel(got('book')?2:1))));
 
- sheet('雨停之前','最终陈述','<p>四个人的去向都已核实。警方已经从海那头赶来。</p><p>还有一些与定罪无关的小事，留在这镇上。'+(got('stars')?'那两颗星已经找到了主人。':'若想查到底，或许可以看看二〇三的外套和渔港的邮筒。')+'</p>'+buttons(button('再走走',close),primary('召集众人',()=>{s.act=5;s.ending='case';s.page=0;s.place=0;save();render();ending()})))
+ sheet('雨停之前','最终陈述','<p>四个人的去向都已核实。警方已经从海那头赶来。</p><p>还有一些与定罪无关的小事，留在这镇上。'+(got('stars')?'那两颗星已经找到了主人。':'若想查到底，或许可以看看二〇三的外套和渔港的邮筒。')+'</p>'+buttons(button('再走走',close),primary('召集众人',()=>{s.act=5;s.ending='case';s.page=0;s.place=0;s.x=31;s.y=88;save();render();ending()})))
 }
 function ending(){
  const setEnding=key=>{s.ending=key;s.page=0;save();ending()};
@@ -553,7 +792,12 @@ function ending(){
 }
 const commands={
  start:()=>start(),reset:restart,map:mapPage,book:()=>journal(),board,help,options,
- use:()=>approach(near),prev:()=>travel(adjacent(-1)),next:()=>adjacent(-1)===adjacent(1)?mapPage():travel(adjacent(1))
+ use:()=>{
+  if(!overview)return activate(near);
+  if(!isNavigating())return toggleMap(false);
+  cancelWalk();updateMap();updateNear();save()
+ },
+ prev:()=>outdoor()?travel(+el('prev').dataset.target):walkOut(),next:()=>travel(+el('next').dataset.target)
 };
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');
@@ -573,13 +817,14 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(!s)return;
- if(arrows[e.code]){e.preventDefault();held.add(arrows[e.code]);return}
+ if(arrows[e.code]){e.preventDefault();if(!e.repeat){held.add(arrows[e.code]);el('caption').textContent=''}return}
  if(e.repeat)return;
- const f={KeyE:commands.use,KeyJ:commands.book,KeyM:mapPage,Escape:options}[e.code];
+ const f={KeyE:commands.use,KeyJ:commands.book,KeyM:mapPage,Escape:overview?mapPage:options}[e.code];
  if(f){e.preventDefault();f()}
 });
 document.addEventListener('keyup',e=>{if(arrows[e.code])held.delete(arrows[e.code])});
-window.addEventListener('blur',()=>{clearInput();save()});
+window.addEventListener('blur',()=>{clearInput();if(s){updateNear();updateMap()}save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();save();audio?.suspend()}else if(s&&!muted)sound()});
 window.addEventListener('pagehide',()=>{save();audio?.suspend()});
-for(const name of ['cast','town','inside']){const img=new Image();img.src=name+'.jpg'}
+// Preload scene artwork for smooth scrolling.
+for(const name of ['cast','town','inside','coast','bay','harbor']){const img=new Image();img.src=name+'.jpg'}

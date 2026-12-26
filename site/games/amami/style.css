@@ -46,8 +46,9 @@ nav svg{color:var(--gold)}
 #next{text-align:right}
 #action{padding:0 18px}
 #view{position:relative;flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;container-type:size;isolation:isolate;touch-action:none;background:#091521}
-.scene,.thumb{background-size:200% 200%;background-repeat:no-repeat}
-.town{background-image:url(town.jpg)}
+.scene{background-size:200% 200%;background-repeat:no-repeat}
+:root{--station:url(town.jpg)}
+.town{background-image:var(--station)}
 .inside{background-image:url(inside.jpg)}
 #ambient{position:absolute;inset:-25px;z-index:-1;filter:blur(19px);opacity:.37}
 #stage{width:min(100cqw,160cqh);aspect-ratio:1.6;position:relative;box-shadow:0 0 45px #040e18;cursor:crosshair}
@@ -108,7 +109,6 @@ nav svg{color:var(--gold)}
 .grid .choice:after{display:none}
 .grid small,.choice small{display:block;letter-spacing:0;color:var(--fog)}
 .choice.selected,.selected{border:1px solid var(--gold);background:#364341;color:var(--cream)}
-.thumb{width:91px;aspect-ratio:1.6;flex:none;border-radius:2px}
 .docs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:45dvh;overflow:auto;scrollbar-width:thin;padding:3px}
 .docs .choice{margin:0;font-size:14px;padding:10px}
 .docIcon{width:33px;height:33px;color:var(--gold);display:grid;place-items:center}
@@ -182,7 +182,6 @@ input[type=range]{accent-color:var(--gold);width:100%;height:34px}
  .by b{font-size:17px}
  .pagefoot{gap:14px;clear:both;padding:0 16px 10px}
  .pagefoot button{min-height:41px}
- .thumb{width:100%}
  .grid .choice{display:block}
  .docs .choice{flex-direction:column;align-items:flex-start;gap:3px;font-size:13px}
  .docs .choice:after{display:none}
@@ -213,5 +212,114 @@ input[type=range]{accent-color:var(--gold);width:100%;height:34px}
  .prose{min-height:auto;font-size:15px}
  .pin{width:28px;height:28px}
  #caption{font-size:13px}
+}
+/* Keep one camera and one ground plane as the player crosses the waterfront. */
+.coast{background-image:url(coast.jpg);background-size:100% 200%}
+.harbor{background-image:url(harbor.jpg);background-size:100% 129%}
+#stage{overflow:hidden;touch-action:none}
+#stage.street{width:min(100cqw,304cqh);height:min(100cqh,87cqw);aspect-ratio:auto}
+#panorama,#spots{position:absolute;inset:0;will-change:transform}
+#panorama .scene{position:absolute;top:0;height:100%}
+.street .scene+.scene{transform:scaleX(1.042);transform-origin:right;mask-image:linear-gradient(90deg,transparent,#000 4%)}
+.street .scene+.scene:before{content:"";position:absolute;left:-2%;width:8%;height:100%;background:linear-gradient(90deg,transparent,#06122185,transparent);pointer-events:none}
+.street .scene+.scene:after{content:"";position:absolute;left:2.25%;width:1.1%;min-width:6px;top:0;height:75%;background:linear-gradient(90deg,#122237,#070e1b 25%,#1c2838 73%,#51566a);border-bottom:6px solid #171b22;box-shadow:0 2px 4px #050913}
+#actors{pointer-events:none}
+.pin.entry{width:auto;height:auto;min-height:40px;padding:0 3px}
+.pin.entry span{position:static;opacity:1;display:flex;gap:.42em;align-items:center;padding:3px 9px;letter-spacing:.08em;font-weight:600;font-size:13px;border:1px solid #d4e6deab;background:#102e37ed;box-shadow:0 2px 10px #0007}
+.pin.entry b{font-size:16px;line-height:1;color:#86efd8}
+.pin.entry.locked span{background:#12212bd9;color:#d0d7db;border-color:#a69d8d99}
+.pin.entry.locked b{color:#d7c3a0}
+.pin.entry.near span,.pin.entry:hover span{color:#182731;background:#ffedc2}
+.pin.entry.near b,.pin.entry:hover b{color:#74392d}
+.pin.entry.indoor{left:8px!important;transform:translate(0,-50%)}
+.pin.entry.indoor[data-spot="entry-2"]{left:auto!important;right:8px}
+#stick{position:absolute;width:82px;height:82px;transform:translate(-50%,-50%);border-radius:50%;background:#09172170;border:1px solid #fff9;pointer-events:none;display:grid;place-items:center}
+#stick i{background:#fff3ccbd;width:30px;height:30px;border-radius:50%;box-shadow:0 1px 6px #0005}
+#walkbar button:disabled{visibility:hidden}
+#caption{bottom:auto;top:3%;max-width:min(82%,500px);font-size:14px}
+.chart #stage,#world.reading .pin{visibility:hidden}
+#world.reading #stage{pointer-events:none}
+#bay,#locator{background:url(bay.jpg) no-repeat 50%/cover;aspect-ratio:1.5}
+#locator{display:block;width:88px;margin-right:auto;margin-left:12px;position:relative;border:1px solid #ffedd67d;box-shadow:0 3px 10px #0007;overflow:hidden;border-radius:3px}
+#locator:before{position:absolute;inset:0;content:"";background:#06142142}
+#locator i,#here{position:absolute;border:2px solid #ffedc5;border-radius:50%;background:#f34931;box-shadow:0 0 0 4px #c13d3255,0 0 8px #1b1011;transform:translate(-50%,-50%);width:11px;height:11px;pointer-events:none}
+#atlas{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#0d334450,#081322e6);isolation:isolate}
+#chartframe{width:min(100cqw,150cqh);aspect-ratio:1.5;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--fog) transparent}
+#chartframe.zoomed{width:100%;height:100%;display:flex}
+#chartframe.zoomed #bay{flex:none;width:max(100cqw,150cqh,min(200cqw,300cqh));margin:auto}
+#zoom{position:absolute;right:10px;bottom:12px;background:#0b1b2dee;border:1px solid #e8d8aa90;border-radius:4px;color:var(--gold);width:38px;height:38px;font-size:22px;line-height:1}
+#bay{position:relative;width:100%;container-type:inline-size;box-shadow:0 0 44px #070d17;cursor:crosshair;touch-action:manipulation}
+#bay svg,#landmarks{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#bay svg{stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 1px 2px #081721)}
+#road{stroke:#ffefbfcb;stroke-dasharray:3 12}
+#course{stroke:#7cffe0;stroke-width:8}
+#landmarks button{position:absolute;pointer-events:auto;padding:6px 3px;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(12px,1.8cqw,16px)}
+#landmarks span{display:block;border:1px solid #ebcf9585;background:#081927ef;box-shadow:0 2px 9px #0007;border-radius:3px;padding:3px 10px;color:#ffefcd;font-weight:600}
+#landmarks .locked span{color:#ccdae0;background:#13202be8;border-color:#98afbb66}
+#landmarks .locked span:before{content:'◇ ';font-size:.85em}
+#landmarks .current span{background:#ffde99;color:#1b2127}
+#landmarks .target span,#landmarks button:hover span{border-color:#80fada;color:#95ffed;background:#12303a}
+#here{height:clamp(14px,2.4cqw,23px);width:auto;aspect-ratio:1;border:3px solid white;animation:locate 1.8s ease-out infinite}
+@keyframes locate{0%{box-shadow:0 0 0 3px #ffb076cc}100%{box-shadow:0 0 0 16px #ff884600}}
+.chart-title,.north{position:absolute;color:var(--cream);text-align:center;pointer-events:none;text-shadow:0 1px 5px #020f17}
+.chart-title{top:19%;left:46%;transform:translate(-50%,0)}
+.chart-title b{font:700 clamp(20px,4cqw,36px) var(--serif);letter-spacing:.24em;padding-left:.24em}
+.chart-title small{display:block;font:clamp(9px,1.25cqw,13px) Georgia;letter-spacing:.2em;margin-top:.3em}
+.north{top:4%;left:5%;font:13px var(--serif)}
+.north:after{content:"";display:block;width:13px;height:24px;background:linear-gradient(90deg,#fff5db 50%,#ac5740 50%);clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);margin:4px auto}
+#chartnote{position:absolute;top:3%;left:50%;transform:translateX(-50%);pointer-events:none;font-size:13px;background:#071927dc;border:1px solid #98bbc366;padding:6px 14px;white-space:nowrap;border-radius:3px}
+#map[aria-pressed=true]{color:var(--gold)}
+/* The PA is the speaker in this passage, including when replaying from the journal. */
+#radio{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#07142644,#071426aa),#0a1c30;pointer-events:none}
+.speaker{position:relative;align-self:start;width:min(100cqw,200cqh);height:min(100cqh,84cqw);background-image:linear-gradient(0deg,#0b1825 0%,transparent 48%),var(--station);background-repeat:no-repeat;background-size:100% 100%,440% 440%;background-position:center,34% 0;box-shadow:0 0 45px #06111c}
+.speaker i{position:absolute;width:18%;aspect-ratio:1;top:22%;left:82%;transform:translate(-50%,-50%);border:2px solid #ffe2a0bb;border-radius:50%;animation:paWave 2.5s linear infinite}
+.speaker i:nth-child(2){animation-delay:-.8s}
+.speaker i:nth-child(3){animation-delay:-1.6s}
+@keyframes paWave{0%{opacity:.1;transform:translate(-50%,-50%) scale(.6)}28%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) scale(2.25)}}
+.transmission .by b{display:flex;gap:.5em;align-items:center}
+.transmission .by svg{width:27px;height:27px}
+.transmission .prose{letter-spacing:.13em}
+@media(max-width:640px){
+ .pin.entry span{font-size:11px;letter-spacing:0;padding:2px 5px;gap:3px}
+ .pin.entry b{font-size:13px}
+ #landmarks span{padding:2px 5px;font-size:11px}
+ .north{top:3%}
+ #locator{margin:0;width:60px}
+ #chartnote{top:auto;bottom:6%;font-size:12px}
+ .pin.witness span{bottom:94%}
+ .transmission .prose{letter-spacing:.04em}
+}
+@media(max-width:359px),(max-height:520px){
+ #locator{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #panel.transmission{width:min(55vw,500px);margin:auto auto 3vh 2vw}
+ #panel.transmission .page{padding:11px 16px}
+ #panel.transmission .prose{font-size:14px;min-height:0;line-height:1.45}
+ #panel.transmission .pagefoot button{min-height:30px}
+ .speaker{margin-left:34vw}
+}
+@container (max-aspect-ratio: 1/1){
+ #stage.street{height:min(100cqh,84cqw)}
+ #caption{top:auto;bottom:2%;max-width:94%}
+
+ #chartnote{top:auto;bottom:8%;display:block}
+ .speaker{margin-top:6cqh}
+}
+@container (max-height:370px){
+
+ #caption{font-size:12px}
+ #chartnote{display:none}
+ #landmarks span{padding:1px 4px;font-size:10px}
+ #landmarks button{padding:3px}
+ .speaker{width:min(100cqw,160cqh)}
+}
+#chartframe.zoomed ~ #chartnote{display:none}
+#landmarks .road-name span{background:#082331b5;box-shadow:none;font-size:.85em;color:#f6e4bf;letter-spacing:.15em;border:0}
+#landmarks .road-name.current span{color:var(--ink);background:var(--gold)}
+@container (max-width:550px){
+ .chart-title{top:16%;left:46%}
+ .chart-title small{display:none}
+ #landmarks .road-name{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
