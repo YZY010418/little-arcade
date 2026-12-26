@@ -6,11 +6,11 @@ root=Path(__file__).resolve().parents[1]/'site'
 def read(path):
     return (root/path).read_text(encoding='utf8')
 def image(path):
-    return 'data:image/svg+xml;base64,'+base64.b64encode((root/path).read_bytes()).decode()
+    return ('data:image/jpeg;base64,' if path.suffix=='.jpg' else 'data:image/svg+xml;base64,')+base64.b64encode((root/path).read_bytes()).decode()
 def inline(html,folder=Path('.')):
     html=re.sub(r'<link rel="stylesheet" href="([^"?]+)[^"]*"[^>]*>',lambda m:'<style>'+read(folder/m[1])+'</style>',html)
     html=re.sub(r'<link rel="(?:preload|icon)"[^>]*>','',html)
-    return re.sub(r'src="([^"]+\.svg)"',lambda m:'src="'+image(folder/m[1])+'"',html)
+    return re.sub(r'src="([^"]+\.(?:svg|jpg))"',lambda m:'src="'+image(folder/m[1])+'"',html)
 def pack(name,files):
     folder=Path('games')/name
     html=inline(read(folder/'index.html'),folder)
@@ -19,6 +19,9 @@ def pack(name,files):
         source=re.sub(r'^import .*;\s*$','',read(folder/file),flags=re.M)
         parts.append(re.sub(r'^export ','',source,flags=re.M))
     code='\n'.join(parts)
+    if name=='amami':
+        html=re.sub(r'url\((\w+\.jpg)\)',lambda m:'url('+image(folder/m[1])+')',html)
+        code=code.split("for(const name of ['cast','town','inside'])")[0]
     if name=='otter-beat':
         code=code.replace('new URLSearchParams(location.search)','new URLSearchParams(window.parent.location.search)')
         assets={f:read(folder/f) for f in ['club.svg','band.svg','coast.svg']}
@@ -28,6 +31,7 @@ def pack(name,files):
     html=html.replace('href="./"','href="#" onclick="window.location.reload();return false"')
     return re.sub(r'<script [^>]+src="[^"]+"[^>]*></script>|<script src="[^"]+"[^>]*></script>',lambda _:'<script type="module">\n'+code+'\n</script>',html)
 games={
+    'amami':pack('amami',['case.mjs','art.mjs','game.mjs']),
     'paper-survivor':pack('paper-survivor',['game.js']),
     'otter-beat':pack('otter-beat',['score.mjs','jazz.mjs','parade.mjs','ensemble.mjs','tide.mjs','music.mjs','scenes.mjs','lane.mjs','game.mjs']),
     'last-ember':pack('last-ember',['world.js','engine.js','renderer.js','main.js'])

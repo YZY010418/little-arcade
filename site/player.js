@@ -1,6 +1,12 @@
 'use strict';
 
 const games = {
+  'amami': {
+    title: '雨见站的末班车',
+    edition: 'LAST TRAIN AT AMAMI',
+    controls: '点击地面行走，点击菱形标记或人物可自动走近调查。也可以用方向键或 WASD 移动，E 调查，M 看地图，J 翻手记，空格或回车翻页。听完口供后可以出示物证。推理时先选证据，再核对。卡住时可以点「思路」。',
+    save: '剧情只随调查推进，没有现实倒计时。章节、线索和走访记录自动保存在当前浏览器。可在手记里重读，结案后也可以返回镇上。'
+  },
   'paper-survivor': {
     title: '纸上幸存者',
     edition: 'PAPER SURVIVOR',

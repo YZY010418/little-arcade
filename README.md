@@ -10,6 +10,12 @@
 - **最后一炉火**：探索河谷、山巅和原野，采集资源、升级熔炉、修复供热塔。工人往返伐木运货，防寒服延缓失温，供暖后河流融冰、山体露岩、原野返青。风暴后可继续第二章「北境来信」，护送队员、校准电台、收集种子、搭建温室、接力传火、抵御双兽。点击任务可暂停、查看目标和导航。
 - **[海獭节拍](https://yzy010418.github.io/little-arcade/play.html?game=otter-beat)**：跟着海獭的动作点按。海边舞台和爵士餐厅各有 3 首原创曲目，另有新手练习。
 
+- **[雨见站的末班车](https://yzy010418.github.io/little-arcade/play.html?game=amami)**：原创侦探小说。1997 年，私家侦探白石澪回到即将废站的故乡，追踪一段来自空站台的告别。
+
+## 雨见站的末班车
+
+在八处场景内走动，搜查发亮的菱形，向证人出示证据。手记可回看时间线、物证和已读情节。点击地图前往开放地点。用方向键或 WASD 行走，E 调查，M 打开地图，J 查看手记。手机可直接点按。故事按调查进度推进，可自动续玩，结案后可返回收集遗漏。故事、人物与地名均属虚构。背景与肖像使用生成式插画，角色和环境效果由 Canvas 绘制。
+
 ## 海獭节拍
 
 默认采用场景演奏玩法。点击画面或按空格。浪头到达板前时起跳，漏拍会被浪冲翻，接着即可继续。烟花升顶时点一下。每次多点扣除半个完美判定的分数。用 P 或 Esc 暂停。
@@ -44,7 +50,7 @@
 
 ## 离线试玩
 
-用 Chrome 打开 Little-Arcade.html 即可试玩三款游戏。点「直接试玩爵士餐厅」可以跳过解锁，用独立存档试玩餐厅的三种乐器。《最后一炉火》卡片中的「直接试玩第二章」会启用独立存档，提供已建好的防御和满级装备。浏览器可能限制本地文件存档。需要稳定续玩时建议使用本地服务，并固定浏览器、地址和端口。
+用 Chrome 打开 Little-Arcade.html 即可试玩四款游戏。点「直接试玩爵士餐厅」可以跳过解锁，用独立存档试玩餐厅的三种乐器。《最后一炉火》卡片中的「直接试玩第二章」会启用独立存档，提供已建好的防御和满级装备。浏览器可能限制本地文件存档。需要稳定续玩时建议使用本地服务，并固定浏览器、地址和端口。
 
 重新打包可运行 `python3 scripts/build_offline.py Little-Arcade.html`。
 
@@ -70,6 +76,7 @@ python3 -m http.server 4175 --directory site
 
 ```sh
 node tests/check-site.mjs
+node tests/amami.test.mjs
 node tests/paper-survivor.test.cjs
 node tests/otter-beat.test.mjs
 node tests/last-ember.test.cjs
@@ -91,6 +98,7 @@ site/
   previews/              游戏预览图
   games/paper-survivor/   纸上幸存者
   games/last-ember/       雪原经营生存游戏
+  games/amami/            雨见站的末班车
   games/otter-beat/       场景演奏与经典双鼓节奏游戏
 ```
 

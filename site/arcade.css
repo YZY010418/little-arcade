@@ -6,16 +6,21 @@
 @media(max-width:370px){.page-shell{padding:0 16px}.brand-copy strong{font-size:19px}.brand-mark{width:29px;height:29px}.header-link{gap:9px}h1{font-size:37px}.game-content{padding:20px 17px 0}.game-title-row h3{font-size:25px}.title-detail{margin-left:8px;font-size:8px}.genre-label{font-size:7px}.game-description{font-size:10px}.game-meta{gap:10px}.game-meta>span:last-child{font-size:6px}.note-item>div{gap:9px}.note-item h2{min-width:87px;font-size:9px}.note-item p{font-size:8px}.site-footer p{font-size:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
 
-@media(min-width:960px){
-  .game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,1.7vw,28px)}
-  .game-card,.game-content{display:flex;flex-direction:column}
-  .game-content{flex:1;padding:22px clamp(16px,1.6vw,25px) 0}
-  .game-meta{margin-top:auto}
-  .game-meta>span:last-child{width:100%;margin:0}
-  .preview-topline{left:14px;right:14px;top:14px}
-  .preview-caption{left:14px;bottom:18px;font-size:9px;letter-spacing:.3px;max-width:calc(100% - 72px)}
-  .preview-play{width:34px;height:34px;right:14px;bottom:16px}
+@media(min-width:601px){
+ .game-card,.game-content{display:flex;flex-direction:column}
+ .game-content{flex:1}
+ .game-meta{margin-top:auto}
 }
-@media(min-width:601px) and (max-width:959px){
-  .game-card:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+@media(min-width:1320px){
+ .game-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ .game-content{padding:20px 17px 0}
+ .game-title-row h3{font-size:21px}
+ .genre-label{font-size:9px}
+ .game-meta{gap:11px}
+ .game-meta>span:last-child{margin:0 0 0 auto}
+ .game-description{font-size:12px}
+ .preview-topline{left:12px;right:12px;top:12px}
+ .preview-caption{left:12px;bottom:16px;font-size:9px;letter-spacing:0;max-width:calc(100% - 60px)}
+ .preview-play{width:32px;height:32px;right:12px;bottom:14px}
 }
+.amami-card .game-preview{object-position:80% 50%}
