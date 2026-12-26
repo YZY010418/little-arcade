@@ -236,3 +236,46 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   #venues button { padding-block:.42em }
   .actions { margin-top:1em }
 }
+
+#styles { display:flex; border:2px solid; border-radius:2em; margin:1em 0 .4em; overflow:hidden }
+#styles button { flex:1; padding:.6em 0 }
+#styles [aria-pressed=true] { background:var(--yellow) }
+#tap, #playfield, .action #console { display:none }
+#game.action:not([data-mode=menu]) #band { width:0; height:0; overflow:hidden; pointer-events:none }
+#game.action:not([data-mode=menu]) :is(#coast,#club) { bottom:0 }
+.action #concert { touch-action:none; position:relative; cursor:pointer }
+.action #playfield { position:absolute; display:block; inset:22% 0 15%; pointer-events:none }
+.action #tap { display:flex; gap:.75em; align-items:center; justify-content:center; font-size:1.12em; position:absolute; left:50%; transform:translateX(-50%); bottom:5%; border:3px solid; background:var(--yellow); box-shadow:0 .25em var(--ink); border-radius:3em; padding:.65em 2em; white-space:nowrap }
+.action #count { color:white; text-shadow:0 4px var(--ink); -webkit-text-stroke:.14em var(--ink); paint-order:stroke fill; font-size:4em; place-items:end center; bottom:19% }
+.action #reaction,.action #combo { pointer-events:none; z-index:2 }
+@media(pointer:coarse) { #tap kbd { display:none } }
+@media(max-aspect-ratio:11/10) {
+ .action #combo,.action #reaction { top:28% }
+ .action #tap { bottom:9%; width:78%; padding:.9em }
+ .action #playfield { inset:28% 0 16% }
+}
+@media(max-height:480px) and (orientation:landscape) {
+ .action #playfield { inset:22% 0 12% }
+ .action #tap { bottom:3%; padding:.3em 1.5em }
+}
+
+[data-venue="1"] :is(#live-ties,#live-headband) { display:none }
+#live-head { transform-origin:418px 370px }
+#styles button { font-size:15px }
+@media(max-width:360px) { .song-info small svg { display:none } .song-info small { font-size:.6em } }
+@media(max-height:480px) and (min-aspect-ratio:16/10) {
+ .action #direction { top:22%; left:4%; transform:none }
+ .action #combo,.action #reaction { top:50% }
+}
+
+.ensemble #tap { min-width:11em; background:var(--cream) }
+.ensemble #tap.respond { background:linear-gradient(90deg,#74efca var(--bow),var(--yellow) var(--bow)) }
+.ensemble #playfield { inset:24% 1% 16% }
+.ensemble #direction { letter-spacing:.02em }
+@media(max-aspect-ratio:11/10) {
+ .ensemble #playfield { inset:28% 1% 16% }
+}
+@media(max-height:480px) and (min-aspect-ratio:16/10) {
+ .ensemble #direction { top:17%; left:50%; transform:translateX(-50%) }
+ .ensemble #playfield { inset:28% 0 15% }
+}

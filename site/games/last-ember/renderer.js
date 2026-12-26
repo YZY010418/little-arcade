@@ -318,6 +318,7 @@
         else this.drawPerson(ctx, entity, timeSeconds, entity.kind === 'worker');
         ctx.restore();
       }
+      if(state.north) this.drawExpedition(ctx,state,timeSeconds);
       this.drawEffects(ctx);
       this.drawAtmosphere(ctx, state, timeSeconds);
       if (this.overview) this.drawOverview(ctx, state);
@@ -575,7 +576,7 @@
       }
       ctx.restore();
       if (worker) {
-        const labels = { seek: '寻找林木', walk: '前往伐木', chop: '伐木', return: '运回', unload: '卸货' };
+        const labels = { escort:'跟随中',waiting:'等待接应',seek: '寻找林木', walk: '前往伐木', chop: '伐木', return: '运回', unload: '卸货' };
         const task = labels[person.task] || '待命';
         const carried = (person.bag?.wood || 0) + (person.bag?.ore || 0);
         const label = carried ? `${task} · ${carried}` : task;
@@ -722,10 +723,12 @@
 
     overviewBounds() {
       const availableWidth = Math.max(100, this.width - (this.width < 640 ? 32 : 100));
-      const availableHeight = Math.max(80, this.height - 295);
+      const compact = this.width<=780 || this.height<560;
+      const top = compact ? (this.height<550?12:60) : 145;
+      const availableHeight = Math.max(80, this.height - top - (compact && this.height<550?98:150));
       const width = Math.min(availableWidth, availableHeight * this.world.width / this.world.height);
       const height = width * this.world.height / this.world.width;
-      return { x: (this.width - width) / 2, y: 145 + (availableHeight - height) / 2, width, height };
+      return { x: (this.width - width) / 2, y: top + (availableHeight - height) / 2, width, height };
     }
 
     minimapHit(clientX, clientY) {
@@ -742,6 +745,48 @@
         y: (point.y - rect.y) / rect.height * this.world.height });
     }
 
+    drawExpedition(ctx,state,time) {
+      const n=state.north, companion=n.companion;
+      const place=(point,paint)=>{
+        const at=this.point(point.x,point.y);
+        ctx.save();ctx.translate(at.x,at.y);ctx.scale(this.camera.scale,this.camera.scale);paint();ctx.restore();
+      };
+      if(companion) place(companion,()=>this.drawPerson(ctx,{...companion,task:'escort'},time,true));
+      if(n.stage>=3) {
+        const lake=state.towers.find(t=>t.id==='lake');
+        place({x:lake.x+105,y:lake.y+55},()=>{
+          this.shadow(ctx,54,15);
+          polygon(ctx,[[-44,0],[-44,-48],[0,-76],[44,-48],[44,0]],'#aed9ccee','#486d62',3);
+          for(let x=-28;x<=28;x+=14) {
+            line(ctx,[[x,-5],[x,-25]],'#44765c',3);
+            ellipse(ctx,x,-23,6,5,x%28?'#fff2b3':'#ed9872');
+          }
+          line(ctx,[[-45,-47],[45,-47]],'#597366',4);
+          line(ctx,[[0,-75],[0,0]],'#597366',4);
+          line(ctx,[[-46,-48],[0,-79],[46,-48]],'#fff7de',6);
+        });
+      }
+      const target=this.engine.waypoint();
+      if(!target) return;
+      place(target,()=>{
+        const lift=target.kind?145:80;
+        if(!target.kind && n.stage===0) this.drawPerson(ctx,{task:'waiting'},time,true);
+        if(n.stage===2 && n.index<3) {
+          ctx.fillStyle='#a36c40';ctx.fillRect(-25,-32,50,32);
+          line(ctx,[[-25,-30],[25,-30]],'#e6ad71',7);
+          line(ctx,[[0,-32],[0,0]],'#edcf95',6);
+        }
+        if(n.stage===1){
+          ctx.beginPath();ctx.ellipse(0,0,108,82,0,0,TAU);
+          ctx.strokeStyle='#fff9dc';ctx.lineWidth=3;ctx.stroke();
+          ctx.beginPath();ctx.ellipse(0,0,108,82,0,-Math.PI/2,TAU*n.charge/30-Math.PI/2);
+          ctx.strokeStyle='#e99132';ctx.lineWidth=7;ctx.stroke();
+        }
+        ctx.translate(0,-lift+Math.sin(time*3)*4);
+        line(ctx,[[0,10],[0,-36]],'#654f3d',4);
+        polygon(ctx,[[0,-36],[38,-25],[0,-12]],'#ffc055','#8e5023',2);
+      });
+    }
     drawMapCore(ctx, rect, state, detailed) {
       const map = (x, y) => ({ x: rect.x + x / this.world.width * rect.width, y: rect.y + y / this.world.height * rect.height });
       ctx.save(); ctx.beginPath(); ctx.roundRect(rect.x, rect.y, rect.width, rect.height, detailed ? 12 : 9); ctx.clip();
@@ -779,6 +824,12 @@
         if (enemy.type === 'boss') r = 4;
         ellipse(ctx, p.x, p.y, r, r, '#a65450');
       }
+      const target=this.engine.waypoint();
+      if(target) {
+        const at=map(target.x,target.y);
+        line(ctx,[[at.x,at.y],[at.x,at.y-18]],'#734627',2);
+        polygon(ctx,[[at.x,at.y-18],[at.x+15,at.y-13],[at.x,at.y-8]],'#ffd066','#733f18',1.5);
+      }
       const p = map(state.player.x, state.player.y);
       ellipse(ctx, p.x, p.y, detailed ? 6 : 4, detailed ? 6 : 4, '#faf1d4');
       ellipse(ctx, p.x, p.y, detailed ? 3 : 2, detailed ? 3 : 2, state.player.frozen ? '#7cb7d0' : '#b76250');
@@ -804,16 +855,9 @@
 
     drawMinimap(ctx, state) {
       this.minimapRect = null;
-      const compact = this.width < 640;
-      if (compact && this.height < 550) return;
-      let size = 132;
-      let top = this.height - size - 112;
-      if (compact) {
-        size = 100;
-        if (this.height < 640) size = 64;
-        else if (this.height < 720) size = 84;
-        top = this.height < 640 ? 266 : 294;
-      }
+      if (this.width<=780 || this.height<=560) return;
+      const size = 132;
+      const top = this.height - size - 112;
       const left = this.width - size - 18;
       if (top < 150) return;
       this.minimapRect = { x: left - 6, y: top - 6, width: size + 12, height: size + 12 };

@@ -64,6 +64,8 @@
     <div id="direction"></div>
     <div id="combo"><strong>0</strong>连击</div>
     <div id="reaction"></div>
+    <div id="playfield" aria-hidden="true"></div>
+    <button id="tap" aria-label="跟随节拍点击"><span>点按任意位置</span><kbd>空格</kbd></button>
     <div id="console">
       <div id="lane">
         <canvas aria-label="音符从右往左移动，进入圆圈时敲击对应的鼓"></canvas>
@@ -78,6 +80,10 @@
   <dialog id="panel" aria-labelledby="panel-title">
     <section id="options" hidden>
       <h2>声音与节拍</h2>
+      <div id="styles" role="group" aria-label="演奏方式">
+        <button id="action-mode">场景演奏</button><button id="drum-mode">经典双鼓</button>
+      </div>
+      <p id="mode-help"></p>
       <label>总音量 <output id="level-value"></output><input id="level" type="range" min="0" max="100" step="5"></label>
       <label>判定偏移 <output id="offset-value"></output><input id="offset" type="range" min="-250" max="250" step="5"></label>
       <p>跟着音乐打却总显示「慢了」，往右调；总显示「快了」，往左调。使用蓝牙耳机时可以多试几次。</p>

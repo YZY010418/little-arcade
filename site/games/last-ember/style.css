@@ -44,3 +44,62 @@
 .map-tools{position:fixed;bottom:23px;left:50%;transform:translateX(-50%);z-index:8;padding:14px 18px;display:flex;align-items:center;gap:25px;max-width:calc(100% - 32px);pointer-events:auto}.map-tools>div{display:flex;flex-direction:column;gap:5px;white-space:nowrap}.map-tools strong{font:600 18px var(--serif)}.map-tools span{font-size:11px;color:#597482}.map-tools nav{display:flex;gap:7px}.map-tools button{border:1px solid #ccdce2;border-radius:4px;background:#f8fcfc;color:#38596e;padding:10px 12px;white-space:nowrap;font-size:12px}.map-tools button:hover{border-color:#c8834c;color:#a46037}.map-open .quest-panel,.map-open .survival-dock,.map-open .interaction-card,.map-open .touch-controls,.map-open .save-note,.map-open .freeze-banner{visibility:hidden}.map-open #map-button{background:#d7e7ed}
 @media(max-width:780px){.thermal-note{grid-column:1/-1;grid-row:5;margin:0;padding-top:5px;font-size:11px;line-height:1.4}.mini-controls{gap:5px}.deposit-receipt{top:auto;bottom:calc(100% - 140px);font-size:12px;padding:8px 12px;max-width:calc(100% - 26px);white-space:normal;text-align:center}.map-tools{bottom:14px;display:block;width:calc(100% - 26px);padding:10px 11px}.map-tools>div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}.map-tools strong{font-size:15px}.map-tools span{font-size:10px}.map-tools nav{gap:5px;justify-content:space-between}.map-tools button{font-size:11px;padding:9px 7px;flex:1}.freeze-banner{top:47%;padding:17px}.freeze-banner strong{font-size:21px}}
 @media(max-height:600px) and (max-width:780px){.thermal-note{grid-row:4;font-size:10px;padding-top:3px}.map-tools>div{display:none}.map-tools{padding:8px 10px;bottom:10px}}
+
+#objective-button { display:none }
+.quest-panel { pointer-events:auto; cursor:pointer }
+.quest-panel h2::after { content:' ›'; color:var(--orange) }
+@media(max-width:780px),(max-height:560px) {
+  .top-bar { display:flex; top:9px; left:9px; right:9px; gap:6px; align-items:center }
+  .brand,.save-note,.quest-panel,.interaction-card,.dock-tip,.resource-icon,.tool-icon,.upgrade-label { display:none }
+  .mini-controls { padding:0; gap:4px }
+  .icon-button { width:33px; height:35px; font-size:18px }
+  .resource-hud { padding:4px 0; flex:1; max-width:410px; justify-content:space-around }
+  .resource { flex:auto; min-width:0; padding:0 4px; text-align:center }
+  .resource>div { width:100%; gap:0 }
+  .resource strong { font-size:12px; line-height:1.25 }
+  .resource-label { font-size:10px; letter-spacing:0 }
+  #objective-button { position:absolute; top:57px; left:9px; padding:6px 11px; min-height:34px; border-radius:6px; display:flex; gap:10px; align-items:center; border:1px solid #fff9; font-size:12px; background:#f8fcfbee; color:#335766; pointer-events:auto; font-weight:600 }
+  #objective-button b { color:#b36538; font-size:17px; line-height:1 }
+  #objective-button.alarm { color:#9f412d; background:#fff3df }
+  .survival-dock { bottom:max(9px,env(safe-area-inset-bottom)); left:9px; right:9px; gap:12px; padding:6px 12px; width:auto; transform:none }
+  .tool-button { min-height:32px }
+  .tool-copy strong { display:none }
+  .tool-copy>span { font-size:12px; color:#a2562b }
+  .tool-copy>span:after { content:' ↗' }
+  .status-meters { padding-left:12px; gap:12px }
+  .meter-heading { margin-bottom:6px }
+  .touch-controls { position:absolute; bottom:68px; left:17px; right:17px; display:flex; justify-content:space-between; align-items:center }
+  .mobile-interact { display:flex; width:auto; height:auto; min-height:46px; padding:10px 16px; border-radius:26px; background:#b35b30; color:white; font:600 13px var(--sans); border:1px solid #ffe1ba; box-shadow:0 3px 10px #6b371924 }
+  .mobile-interact:disabled { visibility:hidden }
+  .toast,.deposit-receipt { top:99px; bottom:auto; width:max-content; max-width:calc(100% - 18px); padding:6px 11px; font-size:11px }
+  body:has(.deposit-receipt:not([hidden])) .toast { opacity:0 }
+  .map-open :is(.top-bar,#objective-button,.toast,.deposit-receipt) { display:none }
+  .map-tools { width:calc(100% - 18px); padding:8px }
+  .map-tools nav { gap:3px; flex-wrap:wrap }
+  .map-tools button { flex:auto; padding:9px 5px }
+  #flag { background:#ffdf99; color:#663f1a }
+  dialog { padding:22px 18px; max-height:90dvh }
+  dialog h2 { font-size:20px; margin-right:30px }
+}
+@media(max-width:370px) {
+  .mini-controls { gap:2px }
+  .icon-button { width:29px }
+  .resource strong { font-size:11px }
+  .resource { padding:0 2px }
+  .warmth-resource { display:none }
+}
+@media(max-height:560px) and (orientation:landscape) {
+  .resource-hud { flex:0 1 280px }
+  #objective-button { top:54px; min-height:30px }
+  .touch-controls { bottom:15px }
+  .survival-dock { left:50%; transform:translateX(-50%); width:min(320px,48vw); bottom:9px }
+  .toast,.deposit-receipt { top:9px; max-width:36%; left:auto; right:158px; transform:none }
+  .toast.show { transform:none }
+  .map-tools { width:max-content; bottom:8px }
+  .map-tools>div { display:none }
+}
+@media(min-width:781px) and (max-height:560px) {
+  .joystick { width:76px; height:76px; border:1px solid white; border-radius:50%; background:#f4f9fa60; pointer-events:auto; touch-action:none; position:relative }
+  .joystick-knob { position:absolute; width:32px; height:32px; border-radius:50%; left:calc(50% - 16px); top:calc(50% - 16px); background:#fff9 }
+  .mobile-interact { pointer-events:auto }
+}

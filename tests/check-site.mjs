@@ -59,6 +59,10 @@ const games = {
   'otter-beat': [
     'game.mjs',
     'lane.mjs',
+    'scenes.mjs',
+    'parade.mjs',
+    'tide.mjs',
+    'ensemble.mjs',
     'score.mjs',
     'music.mjs',
     'jazz.mjs',

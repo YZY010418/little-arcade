@@ -1,13 +1,14 @@
-import './world.js?v=2';
-import './engine.js?v=2';
-import './renderer.js?v=2';
+import './world.js?v=3';
+import './engine.js?v=3';
+import './renderer.js?v=3';
 
 function $(id) {
   return document.getElementById(id);
 }
 const world = window.WinterWorld;
 // Keep the original storage key so existing expeditions can migrate in place.
-const SAVE_KEY = 'little-arcade-last-ember-v1';
+const demo = window.location?.search.includes('chapter=2');
+const SAVE_KEY = 'little-arcade-last-ember-v1'+(demo?'-north-demo':'');
 const SOUND_KEY = 'little-arcade-last-ember-sound';
 const canvas = $('world');
 const dialog = $('game-dialog');
@@ -80,7 +81,17 @@ function selectEngine(next) {
 }
 function newGame() {
   closeDialog(false);
-  selectEngine(new window.WinterEngine());
+  const fresh = new window.WinterEngine();
+  if(demo) {
+    const s=fresh.state;
+    Object.assign(s.player,{axe:3,pack:3,boots:3,coat:3});
+    Object.assign(s.furnace,{level:3,hp:190,maxHp:190,fuel:100});
+    s.resources={wood:55,ore:18};
+    for(const b of [...s.towers,...s.turrets,s.camp]) b.built=true;
+    fresh.createWorkers();
+    s.mode='won'; fresh.beginNorth();
+  }
+  selectEngine(fresh);
 }
 function formatTime(seconds) {
   seconds = Math.max(0, Math.floor(seconds));
@@ -113,6 +124,12 @@ function updateUI() {
   $('heat-fill').style.width = player.temp + '%';
   $('health-fill').style.width = Math.max(0, player.hp) + '%';
   setText('chapter-label', objective.chapter);
+  const behind = state.north?.companion && destination()===state.north.companion;
+  const alarm = player.frozen ? '冻结' : player.temp<30 ? '低温' : state.furnace.fuel<25 ? '缺燃料' : state.enemies.length ? '兽潮' : '';
+  setText('short-quest', (alarm ? alarm+' · ' : '✳ ')+(behind?'回去接队员':objective.title));
+  $('objective-button').classList.toggle('alarm', Boolean(alarm));
+  $('flag').hidden=!engine.waypoint();
+  setText('mobile-interact', nearbyStructure ? nearbyStructure.name.split(' · ')[0]+' ↗' : '互动');
   setText('quest-title', objective.title);
   setText('quest-description', objective.description);
   setText('wave-note', waveStatusText(state));
@@ -167,7 +184,7 @@ function setMapOpen(open, resume = true) {
 function travelTo(point) {
   setMapOpen(false);
   if (engine.state.mode !== 'playing' || engine.state.player.frozen) return;
-  clearInput(); walkTarget = world.clampPoint(point);
+  clearInput(); walkTarget = point===engine.state.north?.companion ? point : world.clampPoint(point);
 }
 function requestRescue() {
   const result = engine.action('rescue');
@@ -235,7 +252,7 @@ function executeAction(id, redraw) {
   if (!result.ok) toast(result.text);
   else playCue(440, .16, .035, 'triangle');
   save(); updateUI();
-  if (id === 'final' && result.ok) closeDialog();
+  if (['final','grow:lake','relay:furnace'].includes(id) && result.ok) closeDialog();
   else redraw();
 }
 const gearDescriptions = {
@@ -277,6 +294,8 @@ function interact() {
     const structure = engine.structures().find(item => item.id === near.id);
     if (structure.hp !== undefined) content.append(paragraph(`建筑耐久：${Math.ceil(structure.hp)} / ${structure.maxHp}`));
     if (near.actions.length) renderOptions(near.actions, option => {
+      if (option.id === 'relay:furnace') return '55 秒内依次前往河谷、山巅、原野，最后回到熔炉。点任务可导航。';
+      if (option.id === 'grow:lake') return '得到三份药草。生命低于 35 时自动恢复 55 点。';
       if (option.id === 'final') return '开始后不再出现普通兽潮。坚守 60 秒、击败霜牙巨兽，并让 3 座供热塔保持运转。建议先提升斧头，修好箭塔。';
       if (option.id === 'upgrade:furnace') return '扩大暖区，并恢复燃料和耐久。2 级熔炉可修复供热塔与箭塔。';
       if (option.id === 'build:camp') return '营地每天都有人守望。两位工人会寻找树木、砍伐、背回炉旁卸货。只有送达的木材才会进入仓库。';
@@ -284,6 +303,27 @@ function interact() {
     }, interact);
     else content.append(paragraph('一切运转正常，继续探索这片山谷吧。'));
     actions.append(button('继续探索', () => closeDialog()));
+  });
+}
+function destination() {
+  const s=engine.state, c=s.north?.companion;
+  if(c && Math.hypot(c.x-s.player.x,c.y-s.player.y)>250) return c;
+  return engine.waypoint();
+}
+function showObjective() {
+  const s=engine.state;
+  if(s.mode==='won') return showVictory();
+  if(s.mode!=='playing') return;
+  const q=engine.objective();
+  showDialog('quest',q.title,q.description,(content,actions)=>{
+    content.append(paragraph(q.chapter+' · 供暖 '+s.warmth+'% · 燃料 '+Math.ceil(s.furnace.fuel)+'%'));
+    content.append(paragraph($('thermal-note').textContent+' · '+waveStatusText(s)));
+    content.append(paragraph('背包中有 '+s.player.bag.wood+' 木材、'+s.player.bag.ore+' 矿石。靠近炉旁或已点亮的塔卸货。'));
+    if(s.north?.patches) content.append(paragraph('剩余急救药草 × '+s.north.patches));
+    const point=destination();
+    if(point) actions.append(button(point===s.north.companion?'回去接队员':'前往任务地点',()=>{closeDialog();travelTo(point);}));
+    actions.append(button('查看地图',()=>{closeDialog();setMapOpen(true);}));
+    actions.append(button('继续探索',()=>closeDialog()));
   });
 }
 function showHelp() {
@@ -297,6 +337,7 @@ function showHelp() {
       '燃料：不足时自动消耗 10 木材添火，也能在炉旁手动添火。工人背着的木材尚未入库，需要等他们送达。',
       '防守：留意兽潮方向和小地图红点。敌人会破坏供热塔，受损后靠近修复。倒下会获救回到熔炉，保留建筑和装备，损失部分背包物资。',
       '通关：熔炉 3 级、三座供热塔运转后，回到熔炉启动最终挑战。守住 60 秒、击败巨兽并清除敌人，让全图重返春天。',
+      '第二章「北境来信」：风暴后带着装备继续出发。点任务查看详情或导航。金旗标出下一站，失散时可点任务返回队员身旁。',
       '按 Esc / P 暂停，离开页面会自动暂停。进度仅保存在当前浏览器，可在首页继续远行。'
     ];
     instructions.forEach(text => content.append(paragraph(text)));
@@ -321,9 +362,13 @@ function confirmRestart() {
 }
 function showVictory() {
   save();
-  showDialog('win', '你把春天，带回了山谷。', '积雪融化，炉火长明。每一束微小的光，终于连成了整个世界的温暖。', (content, actions) => {
+  const north=engine.state.north;
+  showDialog('win', north?'电台里传来春天的消息。':'你把春天，带回了山谷。', north?'两位队员平安归来，温室里冒出了第一片新叶。三座电台同时响起了报平安的声音。':'暴风雪停了。河谷下游还有两位队员没有回来，营地收到了最后一封求救电报。', (content, actions) => {
     content.append(paragraph('供暖覆盖 100% · 三座供热塔全部运转', 'cost'));
     content.append(paragraph(`远行 ${formatTime(engine.state.time)} · 击退 ${engine.state.kills} 个入侵者 · 营地救援 ${engine.state.rescues} 次`));
+    if(!north) actions.append(button('第二章 · 北境来信 →',()=>{
+      if(engine.beginNorth()){closeDialog(false);save();showObjective();}
+    }));
     actions.append(button('看看春天的山谷', () => closeDialog()));
     actions.append(button('再守一次炉火', confirmRestart));
     actions.append(button('返回游戏库', returnToLibrary));
@@ -400,6 +445,13 @@ function tone(frequency, duration = .1, volume = .025, type = 'sine', delay = 0)
   oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
 }
 
+if(demo) {
+  $('start-button').firstElementChild.textContent='试玩第二章 · 北境来信';
+  document.querySelector('.start-story').textContent='独立试玩存档 · 已备好满级装备和三座供热塔。点任务查看详情，跟随金旗接回失散的队员。';
+}
+$('objective-button').addEventListener('click',showObjective);
+$('quest-panel').addEventListener('click',showObjective);
+$('flag').addEventListener('click',()=>{const target=destination(); if(target) travelTo(target);});
 $('start-button').addEventListener('click', () => saveAvailable ? confirmRestart() : newGame());
 $('continue-button').hidden = !saveAvailable;
 $('continue-button').addEventListener('click', () => {
@@ -500,6 +552,11 @@ function frame(now) {
   if (walkTarget && !x && !y) {
     const p = engine.state.player, dx = walkTarget.x - p.x, dy = walkTarget.y - p.y, d = Math.hypot(dx, dy);
     if (d < 8) walkTarget = null;
+    else if (engine.state.north?.companion && walkTarget!==engine.state.north.companion &&
+      Math.hypot(p.x-engine.state.north.companion.x,p.y-engine.state.north.companion.y)>170) {
+      // The companion catches up while the player waits.
+      if(Math.hypot(p.x-engine.state.north.companion.x,p.y-engine.state.north.companion.y)>=300) walkTarget=null;
+    }
     else { x = dx / d; y = dy / d; }
   }
   engine.update(dt, { x, y });
@@ -513,7 +570,7 @@ function frame(now) {
   for (const event of engine.drainEvents()) {
     if (event.type === 'deposit') { depositFeedback(event); continue; }
     if (event.type === 'freeze' || event.type === 'rescue') clearInput();
-    toast(event.text, event.type === 'wave' || event.type === 'danger' ? 5000 : 3600);
+    if(event.type!=='win') toast(event.text, event.type === 'wave' || event.type === 'danger' ? 3500 : 2400);
     if (event.type === 'win') { playCue(660, 1, .035); showVictory(); }
     else if (event.type === 'wave') tone(147, .6, .045, 'triangle');
   }

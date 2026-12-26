@@ -1,3 +1,6 @@
+import { clubGuide } from './ensemble.mjs';
+import { paradeGuide } from './parade.mjs';
+import { scenes, prepare, Stage } from './scenes.mjs';
 import { songs, practice, Round, chart, highest, progress, grade, PASS } from './score.mjs';
 import { Band } from './music.mjs';
 import { Lane } from './lane.mjs';
@@ -9,7 +12,8 @@ const game = $('game'),
   lane = new Lane(document.querySelector('canvas'));
 const sky = $('coast'),
   player = $('band');
-const storageKey = 'otter-beat-v1';
+const clubPreview = new URLSearchParams(location.search).get('chapter') === '2';
+const storageKey = 'otter-beat-v1'+(clubPreview?'-club-preview':'');
 let prefs = { level: 75, muted: false, offset: 0, records: {} };
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem(storageKey)));
@@ -55,6 +59,17 @@ function toast(message) {
   toastTimer = setTimeout(() => ($('toast').hidden = true), 2600);
 }
 
+let stageView, bowOwner;
+function selectStyle(drums) {
+  prefs.drums = drums;
+  $('action-mode').setAttribute('aria-pressed', !drums);
+  $('drum-mode').setAttribute('aria-pressed', drums);
+  $('mode-help').textContent = drums ? '红星按 F，蓝闪电按 J，也可以直接点鼓。' : '点画面或按空格。花车上先听兔子和企鹅各敲一拍，再接鼓。三人同时举槌就一起敲。浪到板头点按起跳。餐厅里先听两拍再模仿，听见长音就按住，等弓走完再松开。';
+  $('start').lastChild.textContent = drums ? '双鼓演奏' : '开始演奏';
+  list();
+}
+$('action-mode').onclick = () => { selectStyle(false); save(); };
+$('drum-mode').onclick = () => { selectStyle(true); save(); };
 function controls() {
   const muted = prefs.muted || prefs.level === 0;
   $('sound-icon').setAttribute('href', muted ? '#quiet' : '#loud');
@@ -103,7 +118,7 @@ panel.addEventListener('cancel', (e) => {
 });
 
 const stages = [songs.filter((s) => !s.style), songs.filter((s) => s.style)];
-const unlocked = () => progress(prefs.records) === stages[0].length;
+const unlocked = () => clubPreview || progress(prefs.records) === stages[0].length;
 function stage(index) {
   if (index === 1 && !unlocked()) {
     stop();
@@ -134,6 +149,7 @@ $('next-track').onclick = () => {
   choose(stages[0].find((s) => highest(prefs.records, s.key) < PASS).key);
 };
 function list() {
+  $('practice').lastChild.textContent = venue && !prefs.drums ? '慢速练习' : '新手练习';
   $('beach').setAttribute('aria-pressed', venue === 0);
   $('restaurant').setAttribute('aria-pressed', venue === 1);
   $('progress').textContent = unlocked() ? '' : progress(prefs.records) + '/3';
@@ -147,7 +163,7 @@ function list() {
       <button class="choose" aria-label="选择${s.title}，难度 ${i + 1} 星">
         <span class="disc" style="--sticker:${s.color}"><svg viewBox="0 0 24 24">${medals[s.key]}</svg></span>
         <span class="song-info"><strong>${s.title}</strong>
-          <small><svg viewBox="0 0 24 24"><use href="#music"/><use href="#crotchets"/></svg>${s.bpm} BPM ${icon('clock')}${seconds(r.beats * r.step)}</small>
+          <small><svg viewBox="0 0 24 24"><use href="#music"/><use href="#crotchets"/></svg>${prefs.drums ? "" : scenes[s.key][0]+" · "}${s.bpm} BPM ${icon('clock')}${seconds(r.beats * r.step)}</small>
         </span>
         <span class="record">
           <span class="stars">${[0, 1, 2].map((n) => icon('spark', n <= i ? 'lit' : '')).join('')}</span>
@@ -227,7 +243,11 @@ function menu() {
 }
 $('return').onclick = $('home').onclick = menu;
 $('restart').onclick = $('again').onclick = () => start(song);
-$('practice').onclick = () => start(practice);
+$('practice').onclick = () => {
+  if(!venue || prefs.drums) return start(practice);
+  const track=songs[selected];
+  start({...track, rehearsal:true,title:scenes[selected][0]+'练习',bpm:Math.round(track.bpm*.75),phrases:track.phrases.slice(0,12)});
+};
 $('start').onclick = () => start(songs[selected]);
 panel.addEventListener('close', () => {
   if (mode === 'menu') list();
@@ -240,6 +260,17 @@ async function start(track) {
   panel.close();
   song = track;
   round = new Round(song);
+  game.classList.toggle('action', !prefs.drums);
+  stageView = null;
+  bowOwner = null;
+  if (!prefs.drums) {
+    prepare(round, song.key, song===practice);
+    stageView = new Stage($('playfield'), song.key, reduced);
+    $('direction').textContent = scenes[song.key][1];
+  }
+  $('tap').firstElementChild.textContent = round.parade ? '点任意位置敲鼓' : song.key===0 ? '点按起跳' : '点按任意位置';
+  game.classList.toggle('ensemble', !!round.concert);
+  (stageView ? $('concert') : $('lane')).append($('count'));
   state('live');
   $('menu').hidden = $('settings').hidden = $('toast').hidden = true;
   $('concert').hidden = $('hold').hidden = false;
@@ -267,6 +298,7 @@ function pause() {
 function resume() {
   panel.close();
   state('resuming');
+  if (round.holding) $('direction').textContent = '倒数时就可以按住，接着拉弓';
   let n = 3;
   function count() {
     if (mode !== 'resuming') return;
@@ -276,6 +308,7 @@ function resume() {
     } else {
       band.ctx.resume().then(() => {
         if (mode !== 'resuming') return;
+        if(round.holding && bowOwner==null) round.holding.resumeBy=beatNow()+.25/round.step;
         state('live');
         tick();
       });
@@ -302,16 +335,17 @@ function finish() {
   const { rank, score, best, perfect, good, miss } = round;
   const id = song.key,
     wasOpen = unlocked();
-  const record = song !== practice && score > (highest(prefs.records, id) ?? -1);
+  const recordKey = stageView ? id+'-scene' : id;
+  const record = song !== practice && !song.rehearsal && score > (prefs.records[recordKey]?.score ?? -1);
   if (record) {
-    prefs.records[id] = { score, rank };
+    prefs.records[recordKey] = { score, rank };
     save();
   }
-  const awards = [record && score ? '新纪录' : '', miss === 0 ? '全连击！' : ''].filter(Boolean);
+  const awards = [record && score ? '新纪录' : '', miss === 0 && !round.extras ? '全连击！' : ''].filter(Boolean);
   const justOpened = !wasOpen && unlocked();
   $('enter-club').hidden = !justOpened;
   const tip =
-    song === practice
+    song.rehearsal ? '回到选曲，试试原速合奏吧。' : song === practice
       ? '选一首海边曲目，试试正式演奏吧。'
       : justOpened
         ? '海边三曲全部通过！餐厅的演出正在等你。'
@@ -323,13 +357,13 @@ function finish() {
               ? '节拍抓得真稳，这一曲很精彩！'
               : '演奏通过，再试试全连击吧！';
   $('report').innerHTML =
-    `<h2>${song.title} · ${song === practice ? '练习结束' : score >= PASS ? '演奏通过' : '演奏结束'}</h2>
+    `<h2>${song.title} · ${song === practice || song.rehearsal ? '练习结束' : score >= PASS ? '演奏通过' : '演奏结束'}</h2>
     <div id="rank">${rank}</div><div id="total">${score}</div>
     <div id="badge">${awards.join('　')}</div>
     <dl>${[
       ['完美', perfect],
       ['不错', good],
-      ['失误', miss],
+      [round.extras ? '漏拍 / 多点' : '失误', round.extras ? miss+' / '+round.extras : miss],
       ['最高连击', best]
     ]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
@@ -343,11 +377,26 @@ function feedback(result) {
   if (!result) return;
   const { type, delta } = result;
   const miss = type === 'miss';
-  lane.hit(result);
+  if (result.type==='hold') return;
+  if (stageView && miss) {
+    stageView.spill=beatNow();
+    if(round.parade) stageView.grumble=beatNow();
+    if(song.key===0) band.voice(band.ctx.currentTime,980,.37,.33,'noise');
+  }
+  if (result.note?.hold) {
+    bowOwner=null;
+    band.damp();
+  }
+  if (!stageView) lane.hit(result);
+  else if (!miss) {
+    stageView.spill=-100;
+    stageView.last = beatNow();
+    stageView.target = result.note.beat;
+  }
   $('combo').hidden = round.combo < 2;
   $('combo').firstElementChild.textContent = round.combo;
   $('score').textContent = String(round.score).padStart(6, '0');
-  const judge = miss ? (delta === null ? '漏拍' : '敲错了') : type === 'perfect' ? '完美！' : '不错';
+  const judge = result.short ? '松早了' : miss ? (delta === null ? '漏拍' : '敲错了') : type === 'perfect' ? '完美！' : '不错';
   const msg = type === 'good' ? (delta < 0 ? '快了' : '慢了') : '';
   const response = $('reaction');
   response.innerHTML = judge + (msg ? `<small>${msg}</small>` : '');
@@ -365,9 +414,50 @@ function feedback(result) {
   clearTimeout(faceTimer);
   faceTimer = setTimeout(() => (player.className = 'scene'), 190);
 }
-function strike(key) {
+function lift(source) {
+  if (bowOwner!==source || !round?.holding) return;
+  bowOwner=null;
+  if (mode==='live') feedback(round.release(beatNow()));
+}
+function strike(key, source) {
+  if (mode==='resuming' && round.holding && bowOwner==null) {
+    bowOwner=source;
+    return;
+  }
   if (mode !== 'live') return;
   const beat = beatNow();
+  if (stageView) {
+    if(round.holding) {
+      if(bowOwner==null) bowOwner=source;
+      return;
+    }
+    const result = round.hit(beat, 'f');
+    const onTime=result && result.type!=='miss';
+    stageView.input(beat,result);
+    if (round.parade) {
+      // The player owns the center drum. Scoring never gates a stroke.
+      band.drum('f');
+    } else if(round.concert) {
+      if(result?.type==='hold') bowOwner=source;
+      const note=onTime ? result.note : {bar:Math.max(0,Math.floor(beat/4)),i:0};
+      band.instrument(note);
+    } else if(song.key===0) {
+      band.voice(band.ctx.currentTime,390,.17,.16,'sine',780);
+      band.voice(band.ctx.currentTime,2400,.19,.13,'noise');
+    } else if(onTime) {
+      band.drum('j');
+      band.voice(band.ctx.currentTime,2900,.34,.19,'noise');
+    } else band.voice(band.ctx.currentTime,125,.09,.16,'triangle',70);
+    if(!result && beat>=0 && beat<round.beats) {
+      round.combo=0;
+      round.extras++;
+      $('score').textContent=String(round.score).padStart(6,'0');
+      $('combo').hidden=true;
+    }
+    if (!reduced) $('tap').animate([{transform:'translateX(-50%) scale(.95)'},{transform:'translateX(-50%)'}],{duration:150});
+    feedback(result);
+    return;
+  }
   band.drum(key);
   const pad = document.querySelector('[data-key=' + key + ']');
   pad.classList.add('down');
@@ -389,6 +479,23 @@ function strike(key) {
   feedback(round.hit(beat, key));
 }
 function guide(beat) {
+  if (stageView) {
+    if(round.concert) {
+      const fig=round.concert[Math.floor(beat/4)];
+      const finishedBow=fig?.shape==='bow' && stageView.target===Math.floor(beat/4)*4+2;
+      const label=round.holding ? '继续按住' : finishedBow ? '松手' : !fig ? scenes[song.key][0] :
+        beat%4<2 ? '听指挥' : fig.shape==='bow' ? '按住拉弓' : '跟着演奏';
+      const tap=$('tap');
+      if(tap.firstElementChild.textContent!==label) tap.firstElementChild.textContent=label;
+      tap.classList.toggle('respond', !!fig && beat%4>=2);
+      const progress=round.holding ? Math.min(100,Math.max(0,100*(beat-round.holding.note.beat)/round.holding.note.hold)) : 0;
+      tap.style.setProperty('--bow',progress+'%');
+    }
+    const hint = round.concert ? clubGuide(round,beat) : round.parade ? paradeGuide(round.parade, beat) : beat < 0 ? '听到木鱼声，下一拍点' : beat >= round.beats ? '演奏结束' : scenes[song.key][1];
+    if ($('direction').textContent !== hint) $('direction').textContent = hint;
+    $('count').textContent = beat < 0 ? Math.min(4, Math.ceil(-beat)) : '';
+    return;
+  }
   const bar = Math.floor(beat / 4);
   let label = song.style || '跟着节拍敲';
   if (beat < 0)
@@ -412,16 +519,18 @@ function guide(beat) {
 function tick() {
   if (mode !== 'live') return;
   const beat = beatNow();
+  if(round.holding && bowOwner==null && beat>round.holding.resumeBy) feedback(round.release(beat));
   feedback(round.advance(beat));
   if (beat >= round.beats + 2.85) return finish();
   guide(beat);
   $('meter').firstElementChild.style.transform =
     'scaleX(' + Math.min(1, Math.max(0, beat / round.beats)) + ')';
-  if (!reduced && $('head')) {
+  if (!stageView && !reduced && $('head')) {
     const bob = Math.cos(beat * 2 * Math.PI);
     $('head').style.transform = `translateY(${8 * bob}px) rotate(${Math.sin(beat * Math.PI) * 4}deg)`;
   }
-  lane.draw(round, beat);
+  if(stageView) stageView.draw(round,beat);
+  else lane.draw(round, beat);
   frame = requestAnimationFrame(tick);
 }
 for (const button of document.querySelectorAll('.pad')) {
@@ -434,6 +543,19 @@ for (const button of document.querySelectorAll('.pad')) {
   };
   button.oncontextmenu = (e) => e.preventDefault();
 }
+game.addEventListener('pointerdown', e => {
+  if (!stageView || e.target.closest('nav,dialog')) return;
+  if (mode !== 'live' && !(mode==='resuming' && round.holding)) return;
+  e.preventDefault();
+  game.setPointerCapture(e.pointerId);
+  strike('f',e.pointerId);
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+  game.addEventListener(type,e=>lift(e.pointerId));
+}
+game.addEventListener('contextmenu',e=>{ if(stageView && mode==='live') e.preventDefault(); });
+$('tap').onclick = e => { if(!e.detail) {strike('f','click');lift('click');} };
+document.addEventListener('keyup',e=>lift(e.code));
 player.onpointerdown = (e) => {
   e.preventDefault();
   const box = player.getBoundingClientRect();
@@ -458,12 +580,14 @@ document.addEventListener('keydown', (e) => {
   if (['KeyF', 'KeyD', 'KeyJ', 'KeyK', 'KeyP', 'Escape', 'Space'].includes(key)) {
     e.preventDefault();
     if (e.repeat) return;
-    if (['KeyP', 'Escape', 'Space'].includes(key)) pause();
-    else strike(key === 'KeyF' || key === 'KeyD' ? 'f' : 'j');
+    if (key==='Space' && stageView) strike('f',key);
+    else if (['KeyP', 'Escape', 'Space'].includes(key)) pause();
+    else strike(key === 'KeyF' || key === 'KeyD' ? 'f' : 'j',key);
   }
 });
 controls();
-list();
+selectStyle(Boolean(prefs.drums));
+if(clubPreview) stage(1);
 async function illustration(node, file) {
   const response = await fetch(file);
   if (!response.ok) throw new Error(file);

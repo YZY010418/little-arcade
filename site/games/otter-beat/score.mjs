@@ -268,7 +268,7 @@ export function grade(score) {
 }
 // Earlier versions kept a separate high score for the listening challenge.
 export function highest(records, key) {
-  const scores = [records[key], records[key + '-ear']]
+  const scores = [records[key], records[key + '-ear'], records[key + '-scene']]
     .map((r) => r?.score)
     .filter((s) => Number.isInteger(s) && s >= 0 && s <= 100000);
   return scores.length ? Math.max(...scores) : null;
@@ -280,12 +280,14 @@ export function progress(records) {
 export class Round {
   constructor(song) {
     Object.assign(this, chart(song));
+    this.goodWeight = .65;
+    this.extras = 0;
     this.index = this.combo = this.best = this.perfect = this.good = this.miss = 0;
     this.window = Math.min(0.155, this.step * 0.245);
     this.perfectWindow = Math.min(0.078, this.window * 0.56);
   }
   get score() {
-    return Math.round(((this.perfect + this.good * 0.65) / this.notes.length) * 100000);
+    return Math.round((Math.max(0, this.perfect + this.good * this.goodWeight - this.extras * .5) / this.notes.length) * 100000);
   }
   get rank() {
     return grade(this.score);
@@ -305,8 +307,20 @@ export class Round {
     this.best = Math.max(this.best, this.combo);
     return { type, delta, note };
   }
+  release(beat) {
+    const pending=this.holding;
+    if (!pending) return;
+    this.holding=null;
+    const short=(pending.end-beat)*this.step;
+    if (short>.115) return {...this.judge('miss', pending.delta), short:true};
+    return this.judge(pending.type,pending.delta);
+  }
   advance(beat) {
     let last;
+    if (this.holding) {
+      if(beat<this.holding.end) return;
+      last=this.release(beat);
+    }
     while (
       this.index < this.notes.length &&
       (beat - this.notes[this.index].beat) * this.step > this.tolerance(1)
@@ -317,10 +331,16 @@ export class Round {
   }
   hit(beat, key) {
     const late = this.advance(beat);
+    if(this.holding) return late;
     const note = this.notes[this.index];
     if (!note) return late;
     const delta = (beat - note.beat) * this.step;
     if (Math.abs(delta) > this.tolerance(delta < 0 ? -1 : 1)) return late;
+    if(note.hold && key===note.key) {
+      const type = Math.abs(delta)<=this.perfectWindow ? 'perfect' : 'good';
+      this.holding={note, delta, type, end:note.beat+note.hold};
+      return {type:'hold',note,delta};
+    }
     return this.judge(
       key !== note.key ? 'miss' : Math.abs(delta) <= this.perfectWindow ? 'perfect' : 'good',
       delta

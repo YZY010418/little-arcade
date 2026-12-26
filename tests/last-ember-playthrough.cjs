@@ -21,7 +21,7 @@ let lowestTemperature = 100;
 function checkSave() {
   const restored = WinterEngine.restore(game.serialize());
   assert.ok(restored, 'normal gameplay must always produce a valid save');
-  for (const key of ['player', 'resources', 'final', 'enemies', 'workers', 'nodes']) {
+  for (const key of ['player', 'resources', 'north', 'final', 'enemies', 'workers', 'nodes']) {
     assert.deepEqual(restored.state[key], game.state[key], `save must preserve ${key}`);
   }
   restored.resume();
@@ -220,3 +220,48 @@ console.log(JSON.stringify({
   warmingStops, warmingSeconds: +warmingSeconds.toFixed(1), frozenSteps, lowestTemperature: +lowestTemperature.toFixed(1),
   saveChecks, milestones
 }, null, 2));
+
+// Keep the first ending as a valid save and continue the same character.
+const northStart=game.state.time;
+assert.ok(game.beginNorth());
+const n=game.state.north;
+for(let i=0;i<2;i++){
+  walk(game.waypoint(),65);
+  assert.ok(n.companion);
+  walk(game.state.furnace,35);
+  for(let j=0;j<30&&n.companion;j++) step();
+  assert.equal(n.companion,null);
+}
+assert.equal(n.stage,1);
+clearEnemies();
+for(let i=0;i<3;i++){
+  const tower=game.waypoint();
+  walk(tower,20);
+  if(!tower.hp) buy('repair:'+tower.id);
+  const limit=game.state.time+60;
+  while(n.stage===1 && n.index===i){
+    step();
+    if(!tower.hp) buy('repair:'+tower.id);
+    assert.ok(game.state.time<limit,'calibration stalled');
+  }
+}
+assert.equal(n.stage,2);
+for(let i=0;i<3;i++) walk(game.waypoint(),45);
+clearEnemies();
+repairTowers();
+buy('grow:lake');
+assert.equal(n.stage,3);
+checkSave();
+buy('relay:furnace');
+for(let i=0;i<4;i++) walk(game.waypoint(),55);
+assert.equal(n.stage,4);
+while(game.state.mode==='playing' && game.state.time<northStart+720){
+  if(game.state.enemies.length) clearEnemies();
+  else if(game.state.final.elapsed>=90) repairTowers();
+  step();
+}
+assert.equal(game.state.mode,'won');
+assert.ok(game.state.final.elapsed>=90);
+checkSave();
+assert.equal(game.beginNorth(),false);
+console.log('North completed at', Math.round(game.state.time),'seconds.',saveChecks,'save checks.');

@@ -57,6 +57,116 @@
         put(this.random() < (region === 'mountain' ? .6 : .28) ? 'ore' : 'tree', p.x, p.y);
       }
     }
+    // Chapter two is entered from the first ending. Each checkpoint is part of
+    // the ordinary save, including a companion in transit and relay timers.
+    beginNorth() {
+      const s = this.state;
+      if (s.mode !== 'won' || s.north) return false;
+      s.north = { stage:0, index:0, companion:null, charge:0, waves:0, clock:0, patches:0 };
+      s.mode = 'playing';
+      s.final = { active:false, elapsed:0, bossSpawned:false, nextSpawn:0 };
+      s.wave.timer = 100;
+      s.player.hp = s.player.temp = 100;
+      this.updateWarmth();
+      this.notify('河下游传来了求救声。点任务查看路线。');
+      return true;
+    }
+    waypoint() {
+      const s = this.state, n = s.north;
+      if (!n || s.mode==='won') return null;
+      const towers = ['pine','ridge','lake'].map(id=>s.towers.find(t=>t.id===id));
+      const home = s.furnace;
+      if(n.stage===0) return n.companion ? home : [
+        { x:585, y:1780, name:'河滩上的向导' }, { x:1610, y:415, name:'北坡的电报员' }
+      ][n.index];
+      if(n.stage===1) return [towers[1],towers[0],towers[2]][n.index];
+      if(n.stage===2) return [
+        { x:1150, y:2150, name:'苔原种箱' }, { x:2700, y:1760, name:'东林种箱' },
+        { x:2080, y:530, name:'雪松种箱' }, towers[2]
+      ][n.index];
+      if(n.stage===3) return n.clock>0 ? [...towers,home][n.index] : home;
+      if(s.enemies.length) return s.enemies.find(e=>e.type==='boss') || s.enemies[0];
+      return towers.find(t=>!t.hp) || home;
+    }
+    northObjective() {
+      const s=this.state, n=s.north, target=this.waypoint();
+      const make=(chapter,title,description)=>({chapter:'北境 / '+chapter,title,description});
+      if(n.stage===0) return make('失联的灯',n.companion?'带队员回到熔炉':'寻找'+target.name,
+        n.companion?'走慢一点，队员落后太远会停下。靠近他再一起回到中央熔炉。':'走到金旗旁接应失散的勘探队，逐个带回营地。已救回 '+n.index+' / 2 人。');
+      if(n.stage===1) return make('雪线电台',!target.hp?'修复'+target.name:'校准'+target.name.slice(0,2)+' · '+Math.floor(n.charge)+'/30 秒',
+        '在塔旁抵御狼群，停留 30 秒校准天线。离开只暂停进度。已完成 '+n.index+' / 3 座，完成后箭塔升级为连弩。');
+      if(n.stage===2) return make('冻土花园',n.index<3?'取回'+target.name+' · '+n.index+'/3':'在原野塔建温室',
+        n.index<3?'循金旗找到三箱耐寒种子，靠近即可装入专用种袋。':'在原野供热塔旁互动，用 80 木材和 36 矿石搭起温室。出产的药草会自动急救三次。');
+      if(n.stage===3) return make('接力长明',n.clock>0?'前往'+target.name+' · '+Math.ceil(n.clock)+' 秒':'回炉旁领取火种',
+        '在熔炉互动取火，限时 55 秒依次经过河谷、山巅、原野，再返回熔炉。超时可免费重试。返回后将迎来双兽围攻。');
+      return make('双兽之夜','守住营地 · '+Math.min(90,Math.floor(s.final.elapsed))+'/90 秒',
+        s.enemies.length?'击退入侵者，保护供热塔。剩余 '+s.enemies.length+' 个敌人。':'清除所有敌人并修复停机的塔。每座塔都必须亮着。');
+    }
+    updateNorth(dt) {
+      const s=this.state,n=s.north,p=s.player,target=this.waypoint();
+      if (n.patches && p.hp<35 && p.hp>0) {
+        n.patches--; p.hp=Math.min(100,p.hp+55);
+        this.effect('build',p.x,p.y,'药草 +55','#bcebc6');
+      }
+      if(p.frozen && n.stage!==3) return;
+      const near = !p.frozen && distance(p,target)<108;
+      if(n.stage===0) {
+        if(!n.companion && near) {
+          n.companion={x:target.x,y:target.y,moving:false,face:{x:0,y:1}};
+          this.notify('找到队员了！带他回炉旁，别走太快。','build');
+        }
+        const c=n.companion;
+        if(!c) return;
+        const d=distance(c,p);
+        c.moving=d>42 && d<300;
+        if(c.moving) {
+          c.face={x:(p.x-c.x)/d,y:(p.y-c.y)/d};
+          c.x+=c.face.x*dt*148; c.y+=c.face.y*dt*148;
+        }
+        if(distance(c,s.furnace)<145 && distance(p,s.furnace)<135) {
+          n.companion=null; n.index++; s.resources.ore+=12;
+          this.notify('平安归队！队员交给你 12 矿石。','build');
+          if(n.index===2) { n.index=0; n.stage=1; }
+        }
+      } else if(n.stage===1 && near && target.hp) {
+        n.charge+=dt;
+        if(n.waves<3 && n.charge>=n.waves*10) {
+          n.waves++;
+          const angle=this.random()*Math.PI*2;
+          for(let i=0;i<2+n.index;i++) {
+            const a=angle+i*.6;
+            this.addEnemy('wolf', World.clampPoint({x:target.x+275*Math.cos(a),y:target.y+275*Math.sin(a)}));
+          }
+          this.notify('狼群逼近电台！','wave');
+        }
+        if(n.charge>=30) {
+          n.charge=n.waves=0; n.index++;
+          target.hp=target.maxHp; s.resources.wood+=15;
+          this.notify(target.name+'校准完成，获得 15 木材。','build');
+          if(n.index===3) { n.index=0; n.stage=2; this.notify('电台联通！所有守望箭塔射速提升。','build'); }
+        }
+      } else if(n.stage===2 && n.index<3 && near) {
+        n.index++; this.effect('build',target.x,target.y,'种子 +1');
+        this.notify('找到了'+target.name+'，种子已妥善收好。','build');
+      } else if(n.stage===3 && n.clock>0) {
+        n.clock=Math.max(0,n.clock-dt);
+        if(!n.clock) { n.index=0; this.notify('火种熄灭了。回炉旁重新取火。'); }
+        else if(near && !target.hp) { if(s.hintClock>3){this.notify('供热塔已停机，先修复再传火。'); s.hintClock=0;} }
+        else if(near) {
+          if(++n.index===4) {
+            n.stage=4; n.index=n.clock=0;
+            s.final={ active:true,elapsed:0,bossSpawned:false,nextSpawn:0 };
+            s.furnace.fuel=100;
+            this.notify('火种接力完成！守住 90 秒，击退两头巨兽。','wave');
+          } else this.notify('火种已传到'+target.name+'！','build');
+        }
+      }
+    }
+    addEnemy(type,point) {
+      const s=this.state;
+      const hp=type==='boss'?720:48+Math.min(36,s.wave.number*4);
+      s.enemies.push({id:s.nextEnemy++,type,x:point.x,y:point.y,hp,maxHp:hp,face:{x:0,y:1},hit:0,cooldown:0});
+    }
     start() { this.state.mode = 'playing'; this.notify('先去砍树，把木材带回炉旁。靠近树木会自动采集。'); }
     pause() { if (this.state.mode === 'playing') this.state.mode = 'paused'; }
     resume() { if (this.state.mode === 'paused') this.state.mode = 'playing'; }
@@ -212,7 +322,10 @@
         if (target.level < 3) actions.push(this.option('upgrade:furnace', '升级熔炉 → Lv.' + (target.level + 1), furnaceCosts[target.level - 1]));
         if (target.fuel < 95) actions.push(this.option('fuel', '添火 +40 燃料', { wood: 10 }));
         if (target.hp < target.maxHp) actions.push(this.option('repair:furnace', '修复熔炉', { wood: 15 }));
-        if (!s.final.active) {
+        if (s.north?.stage===3 && !s.north.clock) {
+          actions.unshift(this.option('relay:furnace','领取火种 · 开始接力',{},s.towers.every(t=>t.hp>0)?'':'先修复停机的供热塔'));
+        }
+        if (!s.north && !s.final.active) {
           const ready = s.furnace.level === 3 && s.towers.every(t => t.built && t.hp > 0);
           actions.push(this.option('final', '迎接最终暴风雪', {}, ready ? '' : '需要 3 级熔炉和 3 座完好的供热塔'));
         }
@@ -222,8 +335,11 @@
         const reason = target.kind === 'tower' && s.furnace.level < 2 ? '需要 2 级熔炉' : target.kind === 'turret' && s.furnace.level < 2 ? '需要 2 级熔炉' : '';
         return [this.option('build:' + target.id, target.kind === 'camp' ? '救援工人 · 建立伐木营地' : '修复' + target.name, target.cost, reason)];
       }
-      if (target.hp !== undefined && target.hp < target.maxHp) return [this.option('repair:' + target.id, '修复' + target.name, { wood: target.kind === 'tower' ? 18 : 12 })];
-      return [];
+      const options = [];
+      if (target.id==='lake' && target.hp && s.north?.stage===2 && s.north.index===3)
+        options.push(this.option('grow:lake','搭建种子温室',{wood:80,ore:36}));
+      if (target.hp !== undefined && target.hp < target.maxHp) options.push(this.option('repair:' + target.id, '修复' + target.name, { wood: target.kind === 'tower' ? 18 : 12 }));
+      return options;
     }
     nearby() {
       const target = this.structures().filter(t => distance(t, this.state.player) <= 145).sort((a, b) => distance(a, this.state.player) - distance(b, this.state.player))[0];
@@ -271,6 +387,13 @@
           s.wave.timer = Math.min(s.wave.timer, 38);
         } else message = '守望箭塔就绪，靠近它可以得到火力掩护。';
       } else if (id.startsWith('repair:')) { target.hp = target.maxHp; message = target.name + '已修复。'; }
+      else if (id==='grow:lake') {
+        Object.assign(s.north,{stage:3,index:0,patches:3});
+        message='温室开花了！获得三份急救药草。';
+      }
+      else if (id==='relay:furnace') {
+        s.north.clock=55; s.north.index=0; message='火种出发！先去河谷供热塔。';
+      }
       else if (id === 'final') {
         s.final = { active: true, elapsed: 0, bossSpawned: false, nextSpawn: 0 };
         s.furnace.fuel = 100;
@@ -331,6 +454,7 @@
         }
       }
       this.updateWorkers(dt);
+      if(s.north) this.updateNorth(dt);
       this.updateWaves(dt);
       this.updateCombat(dt);
       if (p.hp <= 0) this.rescue();
@@ -338,7 +462,7 @@
       this.effects = this.effects.filter(e => e.life > 0);
       s.heatClock += dt;
       if (s.heatClock >= 1) { s.heatClock -= 1; this.updateWarmth(); }
-      if (s.final.active && s.final.elapsed >= 60 && s.final.bossSpawned && s.enemies.length === 0 && s.towers.every(t => t.built && t.hp > 0) && s.furnace.hp > 0) {
+      if (s.final.active && s.final.elapsed >= (s.north?90:60) && s.final.bossSpawned && s.enemies.length === 0 && s.towers.every(t => t.built && t.hp > 0) && s.furnace.hp > 0) {
         s.mode = 'won'; s.warmth = 100; s.furnace.fuel = 100;
         this.notify('暴风雪停了。你让整座山谷重新迎来了温暖。', 'win');
       }
@@ -350,8 +474,7 @@
       for (let i = 0; i < count; i++) {
         const a = angle + (i - count / 2) * .11;
         const type = boss && i === 0 ? 'boss' : 'wolf';
-        const hp = type === 'boss' ? 720 : 48 + Math.min(36, s.wave.number * 4);
-        s.enemies.push({ id: s.nextEnemy++, type, x: CENTER.x + Math.cos(a) * World.bounds.rx * .94, y: CENTER.y + Math.sin(a) * World.bounds.ry * .94, hp, maxHp: hp, face: { x: 0, y: 1 }, hit: 0, cooldown: 0 });
+        this.addEnemy(type, {x:CENTER.x+Math.cos(a)*World.bounds.rx*.94,y:CENTER.y+Math.sin(a)*World.bounds.ry*.94});
       }
       const direction = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle)) ? (Math.cos(angle) > 0 ? '东侧' : '西侧') : Math.sin(angle) > 0 ? '南侧' : '北侧';
       this.notify(boss ? '霜牙巨兽出现！靠近箭塔，与它合力战斗。' : '第 ' + s.wave.number + ' 波兽潮从' + direction + '来袭！', 'wave');
@@ -359,8 +482,10 @@
     updateWaves(dt) {
       const s = this.state;
       if (s.final.active) {
+        const before=s.final.elapsed;
         s.final.elapsed += dt;
-        if (s.final.elapsed >= s.final.nextSpawn && s.final.nextSpawn < 50) {
+        if(s.north && before<52 && s.final.elapsed>=52) this.spawnWave(1,true);
+        if (s.final.elapsed >= s.final.nextSpawn && s.final.nextSpawn < (s.north?80:50)) {
           this.spawnWave(3); s.final.nextSpawn += 20;
         }
         if (s.final.elapsed >= 18 && !s.final.bossSpawned) { s.final.bossSpawned = true; this.spawnWave(1, true); }
@@ -386,7 +511,7 @@
       for (const turret of s.turrets) if (turret.built && turret.hp > 0) {
         turret.cooldown -= dt;
         const enemy = s.enemies.filter(e => e.hp > 0 && distance(e, turret) < 310).sort((a, b) => distance(a, turret) - distance(b, turret))[0];
-        if (enemy && turret.cooldown <= 0) { turret.cooldown = .9; this.hitEnemy(enemy, 25, turret); }
+        if (enemy && turret.cooldown <= 0) { turret.cooldown = s.north?.stage>=2 ? .52 : .9; this.hitEnemy(enemy, 25, turret); }
       }
       for (const enemy of s.enemies) {
         if (enemy.hp <= 0) continue;
@@ -426,7 +551,9 @@
     }
     objective() {
       const s = this.state, lit = s.towers.filter(t => t.built && t.hp > 0).length;
+      if (s.mode==='won' && !s.north) return {chapter:'春天抵达',title:'第二章 · 北境来信',description:'点击任务，接下河谷的求救电报。'};
       if (s.mode === 'won') return { chapter: '春天抵达', title: '整座山谷，重新温暖。', description: '供暖覆盖率 100% · 远征完成' };
+      if(s.north) return this.northObjective();
       if (s.final.active) return { chapter: '最后的暴风雪', title: '守住炉火 ' + Math.min(60, Math.floor(s.final.elapsed)) + ' / 60 秒', description: s.enemies.length ? '剩余 ' + s.enemies.length + ' 个入侵者 · 保护供热塔' : lit < 3 ? '修复受损的供热塔，恢复全网供暖' : '坚守到最后一刻，等待风雪平息' };
       if (s.furnace.level === 1) return { chapter: '01 / 寒夜里的火种', title: '升级中央熔炉', description: '采集并带回 45 木材 + 8 矿石。炉旁自动卸货。' };
       if (!s.camp.built) return { chapter: '02 / 有人与你同行', title: '救援伐木营地的工人', description: '熔炉西侧的营地：35 木材 + 8 矿石。' };
@@ -480,10 +607,18 @@
           !number(value.hit, 0, 1) || !number(value.cooldown, -1e7, 10))) return null;
         if (new Set(data.enemies.map(enemy => enemy.id)).size !== data.enemies.length) return null;
         if (!object(data.wave) || !integer(data.wave.number) || !number(data.wave.timer, 0, 110)) return null;
-        if (!object(finale) || typeof finale.active !== 'boolean' || typeof finale.bossSpawned !== 'boolean' || !number(finale.elapsed) || !integer(finale.nextSpawn, 0, 60)) return null;
+        if (!object(finale) || typeof finale.active !== 'boolean' || typeof finale.bossSpawned !== 'boolean' || !number(finale.elapsed) || !integer(finale.nextSpawn, 0, data.north?80:60)) return null;
         if (!['kills', 'rescues'].every(key => integer(data[key])) || !integer(data.nextEnemy, 1) || typeof data.autoFeed !== 'boolean' ||
           !number(data.warmth, 0, 100) || !number(data.heatClock, 0, 1) || !number(data.hintClock)) return null;
         if (data.mode === 'won' && (!finale.active || finale.elapsed < 60 || !finale.bossSpawned || data.enemies.length || data.towers.some(t => !t.built || t.hp <= 0) || f.hp <= 0)) return null;
+        if (data.north !== undefined) {
+          const n=data.north,c=n?.companion;
+          if(!object(n) || !integer(n.stage,0,4) || !integer(n.index,0,[1,2,3,3,0][n.stage]) ||
+             !number(n.charge,0,30) || !integer(n.waves,0,3) || !number(n.clock,0,55) ||
+             !integer(n.patches,0,3) || (n.stage===4)!==finale.active ||
+             (data.mode==='won' && finale.elapsed<90) ||
+             (c!==null && (!point(c) || !face(c.face) || typeof c.moving!=='boolean' || n.stage!==0))) return null;
+        }
         const engine = new WinterEngine(data.seed);
         if (legacy) {
           const fresh = engine.state;

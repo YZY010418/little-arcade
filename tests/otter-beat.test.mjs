@@ -86,3 +86,101 @@ const pair = new Round({ bpm: 140, swing: 2 / 3, phrases: ['-fj-----'] });
 assert.equal(pair.hit(0.88, 'j').type, 'perfect');
 assert.equal(pair.miss, 1);
 console.log('PASS timing, combos, swing, prior scores, and venue unlock threshold.');
+
+import { prepare } from '../site/games/otter-beat/scenes.mjs';
+for (const track of [...songs,practice]) {
+  const scene = prepare(new Round(track),track.key,track===practice);
+  assert.ok(scene.notes.length < new Round(track).notes.length);
+  assert.equal(scene.notes[0].beat,2);
+  assert.equal(scene.landings.size,scene.notes.length);
+  for(const {beat,hold} of scene.notes){
+    assert.ok(Number.isFinite(beat) && beat < scene.beats);
+    const hit=scene.hit(beat,'f');
+    if(hold) {
+      assert.equal(hit.type,'hold');
+      assert.equal(scene.advance(beat+.4),undefined);
+      assert.equal(scene.advance(beat+hold).type,'perfect');
+    } else assert.equal(hit.type,'perfect');
+  }
+  assert.equal(scene.score,100000);
+  scene.extras++;
+  assert.ok(scene.score < 100000);
+  const goodRound=prepare(new Round(track),track.key,track===practice);
+  for(const {beat,hold} of goodRound.notes) {
+    const result=goodRound.hit(beat+.12/goodRound.step,'f');
+    if(hold) assert.equal(goodRound.release(beat+hold).type,'good');
+    else assert.equal(result.type,'good');
+  }
+  assert.equal(goodRound.score,75000);
+  const silent=prepare(new Round(track),track.key,track===practice);
+  silent.advance(silent.beats+1);
+  assert.equal(silent.miss,scene.notes.length);
+  console.log('PASS',track.title,scene.notes.length,'scene taps');
+}
+assert.equal(progress({'0-scene':{score:70000},1:{score:80000},'2-ear':{score:75000}}),3);
+
+import { paradeGuide, paradeSound } from '../site/games/otter-beat/parade.mjs';
+import { scenery } from '../site/games/otter-beat/scenes.mjs';
+const parade = prepare(new Round(songs[1]), 1, false);
+assert.equal(parade.parade.length, parade.beats);
+assert.equal(parade.parade.slice(0, 4).join(''), 'RPO-');
+assert.match(paradeGuide(parade.parade, 12), /齐奏/);
+assert.match(paradeGuide(parade.parade, 36), /两下/);
+assert.ok(parade.notes.some(note => note.role === 'A'));
+assert.ok(parade.notes.some(note => note.role === 'O'));
+for (const [i, role] of parade.parade.entries()) {
+  const sound = [];
+  paradeSound({ round:parade, voice:(...args)=>sound.push(args) }, parade.parade, i, i*parade.step);
+  assert.equal(parade.landings.has(i), role === 'A' || role === 'O');
+  if (role === 'A') {
+    assert.equal(parade.parade[i-1], '-');
+    assert.equal(sound.length, 4); // two voices per animal
+  } else if (role === 'R' || role === 'P') {
+    assert.equal(sound.length, 2);
+  } else if (parade.parade[i+1] === 'A') {
+    assert.equal(new Set(sound.map(([at])=>at)).size, 2);
+  } else {
+    assert.equal(sound.length, 0); // leave the otter's turn silent
+  }
+}
+assert.match(scenery(1), /id="wagon"/);
+for (const key of [0,2]) {
+  assert.doesNotMatch(scenery(key), /id="(?:wagon|face-R|face-P)"/);
+  assert.equal(prepare(new Round(songs[key]), key, false).parade, undefined);
+}
+console.log('PASS float drummers, relay, two-hit responses, unison pickups and solo stages.');
+
+import { playerPitch } from '../site/games/otter-beat/jazz.mjs';
+import { clubGuide } from '../site/games/otter-beat/ensemble.mjs';
+for (const key of [3,4,5]) {
+  const club=prepare(new Round(songs[key]),key,false);
+  assert.equal(club.calls.size,club.notes.length);
+  assert.ok(club.notes.some(n=>n.beat%1>0));
+  assert.match(clubGuide(club,0),/示范/);
+  assert.match(clubGuide(club,2),/轮到你/);
+  const scheduled=[];
+  const band=new Band();
+  band.song=songs[key];
+  band.round=club;
+  band.voice=()=>{};
+  band.instrument=(note,time,demo)=>scheduled.push({note,time,demo});
+  for (let i=0;i<club.beats*2;i++) band.music(beatAt(songs[key],i)*club.step,i);
+  assert.equal(scheduled.length,club.notes.length);
+  for(const [i,note] of club.notes.entries()) {
+    const call=scheduled[i];
+    assert.ok(call.demo);
+    assert.ok(Math.abs(call.time/club.step+2-note.beat)<1e-6);
+    assert.equal(playerPitch(key,call.note),playerPitch(key,note));
+    assert.ok(Number.isFinite(playerPitch(key,note)));
+  }
+}
+const violin=prepare(new Round(songs[3]),3,false);
+assert.equal(violin.hit(2,'f').type,'hold');
+assert.equal(violin.score,0);
+assert.equal(violin.hit(2.1,'f'),undefined);
+assert.equal(violin.release(2.3).short,true);
+assert.equal(violin.miss,1);
+assert.equal(violin.hit(6,'f').type,'hold');
+assert.equal(violin.release(7.47).type,'perfect');
+assert.equal(violin.release(7.5),undefined);
+console.log('PASS gesture timing, swing, demo/response parity, sustained bow and early release.');

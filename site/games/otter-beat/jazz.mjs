@@ -45,13 +45,25 @@ const bridge = [
   [[45, 43, 41, 33], [57, 63, 66, 72], '65 . . . . 60 63 64']
 ];
 
+function jazzBar(style,bar) {
+  const section=style===2 && bar>=16 && bar<24 ? bridge : [bossa,blues,swing][style];
+  return {section,row:section[bar%section.length]};
+}
+
+export function playerPitch(key, note) {
+  const {row}=jazzBar(key-3, note.bar);
+  const chord=row[1];
+  const order=note.shape==='back'?[2,1]:note.shape==='skip'?[1,3]:[0,2,3];
+  return chord[order[note.i]]+(key===3?12:0);
+}
+
 export function jazz(band, t, i) {
   const style = band.song.key - 3,
     bar = Math.floor(i / 8),
     n = i % 8,
     d = band.round.step;
-  const section = style === 2 && bar >= 16 && bar < 24 ? bridge : [bossa, blues, swing][style];
-  const [bass, chord, head, solo] = section[bar % section.length];
+  const {section,row}=jazzBar(style,bar);
+  const [bass, chord, head, solo] = row;
   const melody = solo && bar >= section.length && bar < 2 * section.length ? solo : head;
   const p = band.pitch.bind(band);
   const v = band.voice.bind(band);
@@ -87,6 +99,13 @@ export function jazz(band, t, i) {
       p(t + j * 0.006, m + 12, duration * 0.64, 0.018, 'triangle');
       if (brushed) p(t + j * 0.006, m + 19, 0.24, 0.011);
     });
+  }
+  if(band.round.concert) {
+    const cue=band.round.calls.get(i);
+    // Leave the answering phrase open for the live instrument.
+    if(cue) band.instrument(cue,t,true);
+    if(n===4) v(t,820,.065,.13,'triangle',420);
+    return;
   }
   const note = Number(melody.split(' ')[n]);
   if (!note) return;

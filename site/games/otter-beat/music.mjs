@@ -1,5 +1,6 @@
+import { paradeSound } from './parade.mjs';
 import { beatAt } from './score.mjs';
-import { jazz } from './jazz.mjs';
+import { jazz, playerPitch } from './jazz.mjs';
 // MIDI pitches. Each row of the melody is a bar of eighth notes.
 // Bass root, chord voicing and melody are kept separate from the drum chart.
 const arrangements = [
@@ -122,6 +123,7 @@ export class Band {
     if (this.ctx) this.volume.gain.setTargetAtTime(value * 0.86, this.ctx.currentTime, 0.012);
   }
   stop() {
+    this.damp();
     clearInterval(this.timer);
     if (!this.ctx) return;
     const old = this.bus;
@@ -171,6 +173,49 @@ export class Band {
       this.voice(t, 540, 0.13, 0.31, 'triangle', 415);
       this.voice(t, 920, 0.079, 0.21, 'sine', 810);
       this.voice(t, 3100, 0.16, 0.48, 'noise');
+    }
+  }
+  damp() {
+    if(!this.bow) return;
+    const t=this.ctx.currentTime;
+    this.bow.gain.cancelScheduledValues(t);
+    this.bow.gain.setTargetAtTime(0,t,.016);
+    this.bow=null;
+  }
+  instrument(note,t=this.ctx.currentTime,demo=false) {
+    const key=this.song.key;
+    const pitch=playerPitch(key,note);
+    const hz=440*2**((pitch-69)/12), level=demo ? .77 : 1;
+    if (key===4) {
+      this.pitch(t,pitch,.73,.37*level);
+      this.pitch(t,pitch+24,.15,.12*level);
+      this.pitch(t+.005,pitch,.64,.11*level,'sine',1.012);
+      this.voice(t,1570,.048,.08,'noise');
+    } else if (key===5) {
+      [1,.52,.34,.17,.07].forEach((a,i)=>this.voice(t,hz*(i+1)*.955,.255,.26*a*level,'sine',hz*(i+1),.013,true));
+    } else {
+      const c=this.ctx, gain=c.createGain();
+      gain.connect(this.bus);
+      const len=note.hold ? (note.hold+(demo?0:.4))*this.round.step : .24;
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.linearRampToValueAtTime(.17*level,t+.046);
+      gain.gain.linearRampToValueAtTime(.13*level,t+len-.05);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+len+.04);
+      const wobble=c.createOscillator(), depth=c.createGain();
+      wobble.frequency.value=5.4;
+      depth.gain.value=note.hold?10:3;
+      wobble.connect(depth);
+      wobble.start(t);wobble.stop(t+len+.05);
+      [1,.45,.30,.13,.08].forEach((amp,i)=>{
+        const o=c.createOscillator(), partial=c.createGain();
+        o.frequency.value=hz*(i+1);
+        partial.gain.value=amp;
+        depth.connect(o.detune);
+        o.connect(partial).connect(gain);
+        o.start(t);o.stop(t+len+.05);
+      });
+      this.voice(t,3200,.09,.037,'noise');
+      if(!demo && note.hold) { this.damp(); this.bow=gain; }
     }
   }
   pitch(t, pitch, length, amplitude, wave, end, attack) {
@@ -252,7 +297,23 @@ export class Band {
               [34, 53, 62, 67, 72]
             ][song.key];
             final.forEach((m, j) => this.pitch(t + 0.023 * j, m, 1.23, 0.14, 'triangle'));
-          } else this.music(t, i);
+          } else {
+            this.music(t, i);
+            if (round.parade && i%2===0) {
+              paradeSound(this, round.parade, i/2, t);
+            } else if (!round.concert && round.landings && i%2===0) {
+              const beat = i/2;
+              if (round.landings.has(beat+1)) {
+                this.voice(t,740,.115,.32,'sine',500);
+                this.voice(t,1510,.047,.15,'triangle',940);
+                if (song.key===2) this.voice(t,490,round.step,.08,'sine',1470);
+              }
+              if (round.landings.has(beat)) {
+                this.voice(t,160,.23,.39,'sine',55);
+                this.voice(t,2280,.07,.17,'noise');
+              }
+            }
+          }
         }
         i++;
       }
