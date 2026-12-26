@@ -2,16 +2,10 @@ import { arrangeClub, clubArt, playClub } from './ensemble.mjs';
 import { tideArt, drawTide } from './tide.mjs';
 import { paradeScore, floatArt, drawParade } from './parade.mjs';
 // A full beat of motion and an audible pickup precede every landing.
-export const scenes = [
-  ['浪花冲浪', '浪打到板头时点一下'],
-  ['花车鼓队', '兔子、企鹅、海獭依次敲鼓'],
-  ['星夜烟火', '火花升到顶时点一下'],
-  ['小提琴', '长按拉弓，短点拨弦'],
-  ['颤音琴', '跟着指挥敲琴条'],
-  ['小号', '跟着指挥吹切分音']
-];
+export const scenes = ['浪花冲浪','花车鼓队','星夜烟火','小提琴','颤音琴','小号'];
 
-export function prepare(round, key, practice) {
+export function prepare(round, key, practice, lesson) {
+  round.lesson=lesson;
   const patterns = [
     [[0,2], [0,2], [0,2], [0,2,3]],
     null, // Parade cues come from the other drummers.
@@ -31,7 +25,7 @@ export function prepare(round, key, practice) {
     for (const tap of taps) round.notes.push({beat: bar*4 + tap, key: 'f'});
   }
   round.landings = new Set(round.notes.map(n => n.beat));
-  round.window = Math.min(0.19, round.step * .41);
+  round.window = lesson ? .245 : Math.min(0.19, round.step * .41);
   round.perfectWindow = .098;
   round.goodWeight = .75;
   return round;

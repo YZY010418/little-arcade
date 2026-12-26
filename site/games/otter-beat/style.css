@@ -104,11 +104,10 @@ dialog section>.raised { width:100%; margin-top:16px; font-size:1em }
 #game:not([data-mode="menu"]) :is(#arm-f,#arm-j,#head) { animation:none }
 #game:not([data-mode="menu"]) #accents { opacity:.74 }
 header { position:absolute; top:3.6%; left:4%; width:76%; display:flex; align-items:center; gap:1em; height:clamp(40px,4.3vw,54px); color:var(--ink) }
-#track,#score,#direction { background:var(--cream); border:3px solid; border-radius:40px; padding:.45em 1em; box-shadow:0 .16em var(--ink); white-space:nowrap }
+#track,#score { background:var(--cream); border:3px solid; border-radius:40px; padding:.45em 1em; box-shadow:0 .16em var(--ink); white-space:nowrap }
 #score { font:1000 1.26em/1 Arial,sans-serif; letter-spacing:.08em; font-variant-numeric:tabular-nums; background:var(--yellow); padding:.42em .8em }
 #meter { background:var(--ink); border-radius:16px; height:1em; padding:4px; flex:1; overflow:hidden }
 #meter div { height:100%; background:repeating-linear-gradient(115deg,#fffbaa 0 6px,#ffcb37 6px 14px); border-radius:inherit; transform-origin:left; transform:scaleX(0) }
-#direction { position:absolute; z-index:1; top:13.5%; left:50%; transform:translateX(-50%); background:var(--ink); color:#fffbed; font-size:1em; letter-spacing:.06em; border-color:var(--ink); box-shadow:none; max-width:95% }
 #combo,#reaction { color:white; font-size:1.6em; font-weight:1000; position:absolute; left:16%; top:40%; transform:translate(-50%,-50%) rotate(-7deg); text-shadow:0 4px var(--ink); -webkit-text-stroke:.22em var(--ink); paint-order:stroke fill }
 #combo strong { display:block; font:italic 1000 2.25em/.99 Arial,sans-serif; color:var(--yellow); letter-spacing:-.04em }
 #reaction { left:82%; font-size:2.4em; color:var(--yellow); white-space:nowrap }
@@ -146,7 +145,6 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   #combo,#reaction { top:26%; font-size:1.2em; z-index:1; left:15% }
   #combo strong { font-size:1.6em }
   #reaction { font-size:1.8em; left:80% }
-  #direction { top:12% }
   header { width:calc(92% - 100px); gap:.5em; top:2.5%; height:38px }
   #track,#score { border-width:2px; padding:.52em .72em }
   #score { font-size:1.07em }
@@ -159,7 +157,6 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   #menu { width:min(82vw,47vh); font-size:min(3.55vw,1.97vh); bottom:5% }
   #band { width:min(94vw,55vh); bottom:44% }
   h1 { width:min(69vw,39vh); margin-left:-3% }
-  #direction { font-size:min(3.6vw,2.3vh); top:max(13%,78px) }
   #game:not([data-mode=menu]) #band { bottom:38% }
   .song { border-width:2.5px }
   .song-info small { font-size:.72em }
@@ -179,8 +176,7 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
   .circle { width:32px; font-size:14px }
   nav { top:3%; gap:7px }
   header { height:32px; top:3% }
-  #score,#track,#direction { border-width:2px; padding:.32em .65em }
-  #direction { top:16% }
+  #score,#track { border-width:2px; padding:.32em .65em }
   #combo,#reaction { top:43% }
   #game:not([data-mode=menu]) #band { bottom:36%; width:58vh }
   #console { padding:1vh 2vw 2.5vh; gap:1.4vh; border-width:2px }
@@ -245,13 +241,13 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
 #game.action:not([data-mode=menu]) :is(#coast,#club) { bottom:0 }
 .action #concert { touch-action:none; position:relative; cursor:pointer }
 .action #playfield { position:absolute; display:block; inset:22% 0 15%; pointer-events:none }
-.action #tap { display:flex; gap:.75em; align-items:center; justify-content:center; font-size:1.12em; position:absolute; left:50%; transform:translateX(-50%); bottom:5%; border:3px solid; background:var(--yellow); box-shadow:0 .25em var(--ink); border-radius:3em; padding:.65em 2em; white-space:nowrap }
+.action #tap { display:flex; gap:.75em; align-items:center; justify-content:center; font-size:1.12em; position:absolute; left:50%; transform:translateX(-50%); bottom:5%; border:3px solid; background:var(--yellow); box-shadow:0 .25em var(--ink); border-radius:3em; padding:.48em 2em; white-space:nowrap }
 .action #count { color:white; text-shadow:0 4px var(--ink); -webkit-text-stroke:.14em var(--ink); paint-order:stroke fill; font-size:4em; place-items:end center; bottom:19% }
 .action #reaction,.action #combo { pointer-events:none; z-index:2 }
 @media(pointer:coarse) { #tap kbd { display:none } }
 @media(max-aspect-ratio:11/10) {
  .action #combo,.action #reaction { top:28% }
- .action #tap { bottom:9%; width:78%; padding:.9em }
+ .action #tap { bottom:9%; width:52%; padding:.6em }
  .action #playfield { inset:28% 0 16% }
 }
 @media(max-height:480px) and (orientation:landscape) {
@@ -264,18 +260,46 @@ kbd { font:bold .84em Arial,sans-serif; background:var(--cream); color:var(--ink
 #styles button { font-size:15px }
 @media(max-width:360px) { .song-info small svg { display:none } .song-info small { font-size:.6em } }
 @media(max-height:480px) and (min-aspect-ratio:16/10) {
- .action #direction { top:22%; left:4%; transform:none }
  .action #combo,.action #reaction { top:50% }
 }
 
 .ensemble #tap { min-width:11em; background:var(--cream) }
 .ensemble #tap.respond { background:linear-gradient(90deg,#74efca var(--bow),var(--yellow) var(--bow)) }
-.ensemble #playfield { inset:24% 1% 16% }
-.ensemble #direction { letter-spacing:.02em }
+#tap svg { width:1.85em; height:1.85em; overflow:visible }
+#tap.coach svg { transform:translateY(-.24em) rotate(-12deg) }
+#tap.coach #touch-rays { opacity:0 }
+#tap.coach.press svg { transform:translateY(.09em) scale(.94) }
+#tap.coach.press #touch-rays { opacity:1 }
+#tap.coach.press { background:linear-gradient(90deg,#39d6be var(--bow,0%),#74efca var(--bow,0%)); box-shadow:inset 0 .22em #1da392 }
+#tap.coach:not(.press) svg { transition:transform .11s ease-out }
+#game.ensemble #playfield { inset:max(25%, calc(15% + 81px)) 1% 16% }
+#game.ensemble :is(#combo,#reaction) { top:33% }
 @media(max-aspect-ratio:11/10) {
- .ensemble #playfield { inset:28% 1% 16% }
+ #game.ensemble :is(#combo,#reaction) { top:21% }
+ #game.ensemble #playfield { inset:26% 1% 17% }
 }
-@media(max-height:480px) and (min-aspect-ratio:16/10) {
- .ensemble #direction { top:17%; left:50%; transform:translateX(-50%) }
- .ensemble #playfield { inset:28% 0 15% }
+@media(max-height:480px) and (orientation:landscape) {
+ #game.ensemble #playfield { inset:32% 0 14% }
+ #tap svg { width:1.4em; height:1.4em }
+}
+#teach:not([hidden]) ~ #practice svg { display:none }
+#teach:not([hidden]) ~ #start { font-size:.98em; gap:.2em }
+#lesson-card h2 { margin:0 0 .45em }
+#duet { margin:auto; max-width:290px; padding:.28em 1em .55em; background:#ffe4ab; border-radius:1.1em }
+#duet svg { width:100%; max-height:77px; display:block }
+#duet div { display:flex; justify-content:space-between; padding:0 5%; font-size:14px }
+#lesson-copy { font-weight:700; font-size:14px; margin:.9em 0 }
+#figures { display:grid; gap:.3em }
+.figure { display:flex; align-items:center; gap:.6em; text-align:left; font-size:13px; font-weight:600; background:#ffefd0; padding:.45em .6em; border-radius:.68em }
+.figure b { min-width:3.1em; color:#9e371f }
+.figure svg { flex:none; width:30px; height:24px; stroke:var(--ink); fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+#lesson-card .actions { margin-top:1em }
+#leave-lesson { font-size:14px; margin-top:1.1em; text-decoration:underline; text-underline-offset:.22em }
+@media(max-height:500px) {
+ #duet { display:none }
+ #lesson-card h2 { font-size:1.15em }
+ #lesson-copy { margin:.45em 0 }
+}
+@media(prefers-reduced-motion:reduce) {
+ #tap.coach svg { transform:none!important; transition:none!important }
 }

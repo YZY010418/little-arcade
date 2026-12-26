@@ -1,12 +1,35 @@
 // The two-beat figure is played first by the conductor, then by the listener.
 // Slots are eighths, including the existing swing of the restaurant tracks.
 const gestures = {
-  bow:   { name:'横拉', action:'长按到弓走完', slots:[0], length:1.5 },
-  twin:  { name:'点两下', action:'两拍各点一下', slots:[0,2] },
-  skip:  { name:'斜挑', action:'点一下，稍等再点', slots:[0,3] },
-  back:  { name:'上挑', action:'两次都在弱拍点', slots:[1,3] },
-  roll:  { name:'画三角', action:'先连点，再补一下', slots:[0,1,3] }
+  bow:   { name:'横拉', action:'按住，等长音结束再松开', slots:[0], length:1.5 },
+  twin:  { name:'下点', action:'一拍一下，点两下', slots:[0,2] },
+  skip:  { name:'斜挑', action:'先点一下，第二拍后半再点', slots:[0,3] },
+  back:  { name:'上挑', action:'先等半拍，两次都跟着上挑点', slots:[1,3] },
+  roll:  { name:'画三角', action:'连点两下，稍等再补一下', slots:[0,1,3] }
 };
+
+// Use the actual swung slots and instruments, even at teaching tempo.
+export function clubLessons(key) {
+  const order=key===3 ? ['bow','twin','skip','back'] : ['twin','skip','back','roll'];
+  return order.map(shape=>({shape,...gestures[shape]}));
+}
+
+export function lessonTrack(track, index, retry=false) {
+  const list=clubLessons(track.key);
+  const lesson={...list[index],index,count:list.length,retry};
+  return {...track,lesson,bpm:72,phrases:track.phrases.slice(0,1),title:lesson.name};
+}
+
+export function turnCue(round,beat) {
+  const phase=beat%4;
+  const figure=round.concert[Math.floor(beat/4)];
+  const answering=!!figure && phase>=2;
+  const elapsed=phase-2;
+  const press=answering && !!round.lesson && figure.times.some(t=>
+    elapsed>=t && elapsed<t+(figure.length || .16/round.step));
+  return {figure,phase,answering,press};
+}
+
 const setLists = [
   'bow bow twin twin bow twin skip skip bow skip twin bow back back twin bow skip bow back twin bow twin skip bow',
   'twin twin skip skip back back skip twin roll roll twin skip back roll skip back twin roll back roll twin back skip roll',
@@ -18,7 +41,7 @@ export function arrangeClub(round, key) {
   round.calls = new Map();
   const order = setLists[key-3].split(' ');
   for (let bar=0; bar<round.beats/4; bar++) {
-    const shape=order[bar%order.length], figure=gestures[shape];
+    const shape=round.lesson?.shape ?? order[bar%order.length], figure=gestures[shape];
     const times=figure.slots.map(slot=>Math.floor(slot/2)+(slot%2 ? round.swing : 0));
     round.concert.push({shape, times, ...figure});
     times.forEach((time,i)=>{
@@ -27,13 +50,6 @@ export function arrangeClub(round, key) {
       round.notes.push({...call,beat:bar*4+2+time});
     });
   }
-}
-
-export function clubGuide(round,beat) {
-  if(beat<0) return '先听两拍，再跟着演奏两拍';
-  if(beat>=round.beats) return '演奏结束';
-  const fig=round.concert[Math.floor(beat/4)];
-  return beat%4<2 ? '听示范 · '+fig.name+(fig.shape==='bow'?'要长按':'') : '轮到你 · '+fig.action;
 }
 
 function instrumentArt(key) {
@@ -136,6 +152,11 @@ export function clubArt(key) {
       <path id="cue-glint" d="M151-37L160-9L186 0L160 9L151 36L142 9L116 0L142-9Z" fill="#ffea83" stroke="#fff9c9" stroke-width="4"/>
       <ellipse rx="27" ry="24" fill="#fff7ec"/><path d="M-10-14v10m13-12v10" stroke-width="4"/>
     </g>
+    <g id="turn-star" opacity="0">
+      <circle r="39" fill="#ffdb51" stroke="#fff2ac" stroke-width="4" opacity=".28"/>
+      <path d="M0-33L10-11 34-9 16 7 21 31 0 19-21 31-16 7-34-9-10-11Z" fill="#ffdb4a" stroke="#fffbed" stroke-width="5"/>
+      <path d="M-7-4v6M7-4v6" stroke-width="5"/>
+    </g>
     <g id="chord-flare" stroke="#fff2a5" stroke-width="10"><path d="M496 105l-22-19m16 45-32-4m357-19 25-19m-17 48 26-4"/></g>
   </svg>`;
 }
@@ -163,17 +184,23 @@ function gesturePath(fig,phase) {
 }
 
 export function playClub(stage,round,beat,move) {
-  const p=stage.parts, phase=beat%4, index=Math.floor(beat/4);
-  const fig=round.concert[index];
-  const demo=fig && phase<2, answering=fig && !demo;
+  const p=stage.parts;
+  const {figure:fig,phase,answering}=turnCue(round,beat);
+  const demo=fig && !answering;
+  // The flight starts before the handoff. Landing marks the start of
+  // the answering phrase, including the rest in a syncopated response.
+  const pass=stage.reduced ? Number(answering) : limitClub((phase-1.32)/.68);
+  const pulse=stage.reduced ? 0 : Math.max(0,1-(phase%1)*3);
+  p['turn-star'].style.opacity=fig ? 1 : 0;
+  move('turn-star',194+464*pass,-38-53*4*pass*(1-pass),0,1+.18*pulse);
   const age=(beat-stage.press)*round.step;
   const noteTime=fig?.times.filter(x=>x<=phase).at(-1);
   const flick=demo && noteTime!=null ? Math.max(0,1-(phase-noteTime)*4) : 0;
   const roll=stage.reduced?0:Math.sin(beat*Math.PI);
   const hit=Math.max(0,1-age/.26);
   const bow=round.holding;
-  p['cat-light'].style.opacity=demo ? .94 : .14;
-  p['solo-light'].style.opacity=answering ? .94 : .14;
+  p['cat-light'].style.opacity=demo ? 1 : .03;
+  p['solo-light'].style.opacity=answering ? 1 : .03;
   p['chord-flare'].style.opacity=hit;
   move('maestro',0,roll*5+flick*7,roll*2);
   move('pupils',demo?0:4,0);

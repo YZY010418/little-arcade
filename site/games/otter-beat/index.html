@@ -50,6 +50,7 @@
       </div>
       <div id="songs" role="group" aria-label="选择曲目"></div>
       <div class="actions">
+        <button id="teach" class="raised" hidden>手势教学</button>
         <button id="practice" class="raised"><svg viewBox="0 0 24 24"><use href="#book"/></svg>新手练习</button>
         <button id="start" class="raised primary"><svg viewBox="0 0 24 24"><use href="#play"/></svg>开始演奏</button>
       </div>
@@ -61,11 +62,13 @@
       <div id="meter"><div></div></div>
       <div id="score"></div>
     </header>
-    <div id="direction"></div>
     <div id="combo"><strong>0</strong>连击</div>
     <div id="reaction"></div>
     <div id="playfield" aria-hidden="true"></div>
-    <button id="tap" aria-label="跟随节拍点击"><span>点按任意位置</span><kbd>空格</kbd></button>
+    <button id="tap" aria-label="跟随节拍点击"><svg viewBox="0 0 40 40" aria-hidden="true">
+      <g id="touch-rays"><path d="M15 5V2M7 8 4 5M5 15H1M23 8l3-3M25 15h4"/></g>
+      <path d="M12 26V13a3 3 0 0 1 6 0v8-2a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v2a3 3 0 0 1 6 0v3q0 11-12 11h-4q-6 0-10-5l-6-8a3 3 0 0 1 4-4Z" fill="#fffbed"/>
+    </svg><kbd>空格</kbd></button>
     <div id="console">
       <div id="lane">
         <canvas aria-label="音符从右往左移动，进入圆圈时敲击对应的鼓"></canvas>
@@ -98,10 +101,37 @@
         <button class="raised primary" id="next-track">选下一首</button>
       </div>
     </section>
+    <section id="lesson-card" hidden>
+      <h2>跟猫指挥学合奏</h2>
+      <div id="duet" aria-hidden="true">
+        <svg viewBox="0 0 260 72" fill="none" stroke="#112f4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 36 10 9 27 19Q38 15 49 19L66 9 63 36Q67 58 38 58T13 36Z" fill="#354065"/>
+          <ellipse cx="38" cy="43" rx="22" ry="13" fill="#fff1cc" stroke="none"/>
+          <g stroke="#ffdb63"><circle cx="27" cy="33" r="8"/><circle cx="49" cy="33" r="8"/><path d="M35 33h6"/></g>
+          <path d="M27 32v2m22-2v2m-14 9h6l-3 3Z"/>
+          <path d="m63 59 28-35" stroke-width="5"/><path d="m63 59 28-35" stroke="#fffbed" stroke-width="2"/>
+          <path d="M100 44Q130 20 166 44" stroke-dasharray="3 7"/><path d="m162 32 7 14-14 2"/>
+          <path d="m131 4 5 11 12 1-9 8 2 12-10-6-11 6 3-12-10-8 13-1Z" fill="#ffdf45"/>
+          <g fill="#c76531"><circle cx="190" cy="27" r="7"/><circle cx="246" cy="27" r="7"/><ellipse cx="218" cy="36" rx="31" ry="22"/></g>
+          <ellipse cx="218" cy="46" rx="21" ry="10" fill="#fff1cc" stroke="none"/>
+          <path d="M204 34v2m28-2v2m-18 5h8l-4 4ZM211 47q4 4 7 0 4 4 7 0m-27-3-16-2m16 6-16 3m56-7 16-2m-16 6 16 3"/>
+          <path d="m192 21 7-14 31-4 7 12 10 3-62 8Z" fill="#28598b"/>
+        </svg>
+        <div><b>听两拍</b><b>跟两拍</b></div>
+      </div>
+      <p id="lesson-copy"></p>
+      <div id="figures"></div>
+      <div class="actions">
+        <button id="skip-lesson" class="raised">直接演奏</button>
+        <button id="try-lesson" class="raised primary">跟着练</button>
+      </div>
+      <button id="leave-lesson">返回选曲</button>
+    </section>
     <section id="break" hidden>
       <h2>演奏暂停</h2>
       <button class="raised primary" id="resume"><svg viewBox="0 0 24 24"><use href="#play"/></svg>继续演奏</button>
       <button class="raised" id="restart">从头再来</button>
+      <button class="raised" id="end-lesson" hidden>跳过教学，直接演奏</button>
       <button class="raised" id="return">返回选曲</button>
     </section>
     <section id="result" hidden>

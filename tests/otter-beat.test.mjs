@@ -119,13 +119,13 @@ for (const track of [...songs,practice]) {
 }
 assert.equal(progress({'0-scene':{score:70000},1:{score:80000},'2-ear':{score:75000}}),3);
 
-import { paradeGuide, paradeSound } from '../site/games/otter-beat/parade.mjs';
+import { paradeSound } from '../site/games/otter-beat/parade.mjs';
 import { scenery } from '../site/games/otter-beat/scenes.mjs';
 const parade = prepare(new Round(songs[1]), 1, false);
 assert.equal(parade.parade.length, parade.beats);
 assert.equal(parade.parade.slice(0, 4).join(''), 'RPO-');
-assert.match(paradeGuide(parade.parade, 12), /齐奏/);
-assert.match(paradeGuide(parade.parade, 36), /两下/);
+assert.equal(parade.parade.slice(12,16).join(''),'-A-A');
+assert.equal(parade.parade.slice(36,40).join(''),'RPOO');
 assert.ok(parade.notes.some(note => note.role === 'A'));
 assert.ok(parade.notes.some(note => note.role === 'O'));
 for (const [i, role] of parade.parade.entries()) {
@@ -151,13 +151,45 @@ for (const key of [0,2]) {
 console.log('PASS float drummers, relay, two-hit responses, unison pickups and solo stages.');
 
 import { playerPitch } from '../site/games/otter-beat/jazz.mjs';
-import { clubGuide } from '../site/games/otter-beat/ensemble.mjs';
+import { clubLessons, lessonTrack, turnCue } from '../site/games/otter-beat/ensemble.mjs';
 for (const key of [3,4,5]) {
   const club=prepare(new Round(songs[key]),key,false);
   assert.equal(club.calls.size,club.notes.length);
   assert.ok(club.notes.some(n=>n.beat%1>0));
-  assert.match(clubGuide(club,0),/示范/);
-  assert.match(clubGuide(club,2),/轮到你/);
+  assert.equal(turnCue(club,1.99).answering,false);
+  assert.equal(turnCue(club,2).answering,true);
+  assert.equal(turnCue(club,2).press,false);
+  assert.equal(turnCue(club,club.beats).answering,false);
+  assert.match(scenery(key), /id="turn-star"/);
+  const lessons=clubLessons(key);
+  assert.deepEqual(new Set(lessons.map(f=>f.shape)),new Set(club.concert.map(f=>f.shape)));
+  for (let index=0;index<lessons.length;index++) {
+    const track=lessonTrack(songs[key],index);
+    const lesson=prepare(new Round(track),key,false,track.lesson);
+    assert.equal(lesson.beats,4);
+    assert.equal(lesson.swing,club.swing);
+    assert.equal(lesson.concert[0].shape,lessons[index].shape);
+    const demo=[];
+    const tutor=new Band();
+    tutor.song=track;
+    tutor.round=lesson;
+    tutor.voice=()=>{};
+    tutor.instrument=(note,time)=>demo.push(time);
+    for(let i=0;i<8;i++) tutor.music(beatAt(track,i),i);
+    assert.deepEqual(lesson.notes.map(n=>n.beat),demo.map(t=>t+2));
+    for(const note of lesson.notes) {
+      assert.equal(turnCue(lesson,note.beat-.03).press,false);
+      assert.equal(turnCue(lesson,note.beat+.01).press,true);
+      const hit=lesson.hit(note.beat+.12/lesson.step,'f');
+      if(note.hold) {
+        assert.ok(turnCue(lesson,note.beat+note.hold-.01).press);
+        assert.ok(!turnCue(lesson,note.beat+note.hold).press);
+        assert.equal(lesson.release(note.beat+note.hold).type,'good');
+      } else assert.equal(hit.type,'good');
+    }
+    assert.equal(lesson.miss,0);
+    assert.equal(lesson.good,lesson.notes.length);
+  }
   const scheduled=[];
   const band=new Band();
   band.song=songs[key];

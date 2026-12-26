@@ -223,6 +223,13 @@ export class Band {
     this.voice(t, hz, length, amplitude, wave, end && hz * end, attack, true);
   }
   music(t, i) {
+    if (this.round.lesson) {
+      // Keep the demonstration distinct from the backing beat.
+      if (i%2===0) this.voice(t, i===4 ? 980 : 690, .09, .16, 'triangle', 420);
+      const cue=this.round.calls.get(i);
+      if (cue) this.instrument(cue,t,true);
+      return;
+    }
     if (this.song.style) return jazz(this, t, i);
     const { key } = this.song,
       a = arrangements[key];
@@ -278,7 +285,7 @@ export class Band {
     this.round = round;
     this.origin = this.ctx.currentTime + 0.09 - from * round.step;
     let i = Math.ceil(from * 2);
-    const last = preview ? 64 : round.beats * 2;
+    const last = preview ? 64 : round.beats * 2 - (round.lesson ? 1 : 0);
     const fill = () => {
       const now = this.ctx.currentTime;
       while (i <= last) {
@@ -287,7 +294,7 @@ export class Band {
         if (t >= now - 0.025) {
           if (i < 0) {
             if (i % 2 === 0) this.voice(t, i === -2 ? 1320 : 880, 0.13, 0.23, 'triangle');
-          } else if (i === last) {
+          } else if (i === last && !round.lesson) {
             const final = [
               [48, 55, 60, 64, 72],
               [45, 57, 60, 64, 69],

@@ -1,5 +1,4 @@
-import { clubGuide } from './ensemble.mjs';
-import { paradeGuide } from './parade.mjs';
+import { clubLessons, lessonTrack, turnCue } from './ensemble.mjs';
 import { scenes, prepare, Stage } from './scenes.mjs';
 import { songs, practice, Round, chart, highest, progress, grade, PASS } from './score.mjs';
 import { Band } from './music.mjs';
@@ -64,7 +63,7 @@ function selectStyle(drums) {
   prefs.drums = drums;
   $('action-mode').setAttribute('aria-pressed', !drums);
   $('drum-mode').setAttribute('aria-pressed', drums);
-  $('mode-help').textContent = drums ? '红星按 F，蓝闪电按 J，也可以直接点鼓。' : '点画面或按空格。花车上先听兔子和企鹅各敲一拍，再接鼓。三人同时举槌就一起敲。浪到板头点按起跳。餐厅里先听两拍再模仿，听见长音就按住，等弓走完再松开。';
+  $('mode-help').textContent = drums ? '红星按 F，蓝闪电按 J，也可以直接点鼓。' : '点画面或按空格。花车上先听兔子和企鹅各敲一拍，再接鼓。三人同时举槌就一起敲。浪到板头点按起跳。餐厅里先听两拍，金星落到海獭头顶时再模仿两拍。长音按住，等弓走完再松开。';
   $('start').lastChild.textContent = drums ? '双鼓演奏' : '开始演奏';
   list();
 }
@@ -113,7 +112,7 @@ $('done').onclick = () => panel.close();
 panel.addEventListener('cancel', (e) => {
   e.preventDefault();
   if (mode === 'paused') resume();
-  else if (mode === 'result') menu();
+  else if (mode === 'result' || mode === 'lesson-card') menu();
   else panel.close();
 });
 
@@ -149,6 +148,7 @@ $('next-track').onclick = () => {
   choose(stages[0].find((s) => highest(prefs.records, s.key) < PASS).key);
 };
 function list() {
+  $('teach').hidden = !venue || prefs.drums;
   $('practice').lastChild.textContent = venue && !prefs.drums ? '慢速练习' : '新手练习';
   $('beach').setAttribute('aria-pressed', venue === 0);
   $('restaurant').setAttribute('aria-pressed', venue === 1);
@@ -163,7 +163,7 @@ function list() {
       <button class="choose" aria-label="选择${s.title}，难度 ${i + 1} 星">
         <span class="disc" style="--sticker:${s.color}"><svg viewBox="0 0 24 24">${medals[s.key]}</svg></span>
         <span class="song-info"><strong>${s.title}</strong>
-          <small><svg viewBox="0 0 24 24"><use href="#music"/><use href="#crotchets"/></svg>${prefs.drums ? "" : scenes[s.key][0]+" · "}${s.bpm} BPM ${icon('clock')}${seconds(r.beats * r.step)}</small>
+          <small><svg viewBox="0 0 24 24"><use href="#music"/><use href="#crotchets"/></svg>${prefs.drums ? "" : scenes[s.key]+" · "}${s.bpm} BPM ${icon('clock')}${seconds(r.beats * r.step)}</small>
         </span>
         <span class="record">
           <span class="stars">${[0, 1, 2].map((n) => icon('spark', n <= i ? 'lit' : '')).join('')}</span>
@@ -246,9 +246,67 @@ $('restart').onclick = $('again').onclick = () => start(song);
 $('practice').onclick = () => {
   if(!venue || prefs.drums) return start(practice);
   const track=songs[selected];
-  start({...track, rehearsal:true,title:scenes[selected][0]+'练习',bpm:Math.round(track.bpm*.75),phrases:track.phrases.slice(0,12)});
+  start({...track, rehearsal:true,title:scenes[selected]+'练习',bpm:Math.round(track.bpm*.75),phrases:track.phrases.slice(0,12)});
 };
-$('start').onclick = () => start(songs[selected]);
+// The lesson is optional and never shares results with a ranked performance.
+const paths = {
+  bow:'M3 12H31m-6-6 6 6-6 6',
+  twin:'M8 4v16l-5-5m5 5 5-5M26 4v16l-5-5m5 5 5-5',
+  skip:'M3 20Q22 22 29 4m-8 2 8-2 1 8',
+  back:'M8 20V4L3 9m5-5 5 5M26 20V4l-5 5m5-5 5 5',
+  roll:'M3 4l14 16L31 4H3'
+};
+function lessonCard(index=0, reason='') {
+  stop();
+  paintList();
+  state('lesson-card');
+  const lessons=clubLessons(selected);
+  const finished=index===lessons.length;
+  const title=finished ? '合奏准备好了！' : reason ? '再试一次 · '+lessons[index].name : scenes[selected]+' · 手势教学';
+  $('lesson-card').querySelector('h2').textContent=title;
+  $('lesson-copy').textContent=reason || (finished
+    ? '正式演奏时，看金星和聚光灯轮流演奏。节奏和刚才一样，速度会快一些。'
+    : '先听猫指挥示范。金星落到海獭头顶后，照着刚才的节奏回应两拍。练习时跟着下方的小手点按或长按。');
+  $('figures').innerHTML=lessons.map(({shape,name,action},i)=>
+    reason && i!==index ? '' : '<div class="figure"><svg aria-hidden="true" viewBox="0 0 34 24"><path d="'+paths[shape]+'"/></svg><b>'+name+'</b>'+action+'</div>'
+  ).join('');
+  $('figures').hidden=finished;
+  $('skip-lesson').textContent=finished?'再练一轮':'直接演奏';
+  $('try-lesson').textContent=finished?'开始演奏':reason?'再试一次':'跟着练';
+  $('skip-lesson').onclick=finished ? ()=>lessonCard() : playSong;
+  $('try-lesson').onclick=finished ? playSong : ()=>start(lessonTrack(songs[selected],index));
+  modal('lesson-card');
+}
+function rememberLesson() {
+  prefs.lessons={...prefs.lessons,[selected]:true};
+  save();
+}
+function playSong() {
+  rememberLesson();
+  start(songs[selected]);
+}
+function perform() {
+  if (venue && !prefs.drums && !prefs.lessons?.[selected]) return lessonCard();
+  start(songs[selected]);
+}
+function lessonResult() {
+  const {index,count,retry}=song.lesson;
+  if (round.miss || round.extras) {
+    if (!retry) return start(lessonTrack(songs[selected],index,true));
+    const reason=round.shortBow ? '这次松得有点早。等金星落到海獭头顶时按住，等小手抬起再松开。'
+      : round.early ? '金星还在猫指挥那边时，先听、不用点。等它落到海獭这边再模仿。'
+      : round.extras ? '多点了一下。听清中间的停顿，小手按下时才点。'
+      : '跟着小手的动作试一次。它按下时，在画面任意位置点按，也可以用空格键。';
+    return lessonCard(index,reason);
+  }
+  if (index+1<count) return start(lessonTrack(songs[selected],index+1));
+  rememberLesson();
+  lessonCard(count);
+}
+$('start').onclick = perform;
+$('teach').onclick=()=>lessonCard();
+$('leave-lesson').onclick=menu;
+$('end-lesson').onclick=playSong;
 panel.addEventListener('close', () => {
   if (mode === 'menu') list();
 });
@@ -264,27 +322,28 @@ async function start(track) {
   stageView = null;
   bowOwner = null;
   if (!prefs.drums) {
-    prepare(round, song.key, song===practice);
+    prepare(round, song.key, song===practice, song.lesson);
     stageView = new Stage($('playfield'), song.key, reduced);
-    $('direction').textContent = scenes[song.key][1];
   }
-  $('tap').firstElementChild.textContent = round.parade ? '点任意位置敲鼓' : song.key===0 ? '点按起跳' : '点按任意位置';
+  $('tap').className=round.lesson ? 'coach' : '';
+  $('tap').style.removeProperty('--bow');
+  $('end-lesson').hidden=!round.lesson;
+  $('restart').textContent=round.lesson?'重练这个动作':'从头再来';
   game.classList.toggle('ensemble', !!round.concert);
   (stageView ? $('concert') : $('lane')).append($('count'));
   state('live');
   $('menu').hidden = $('settings').hidden = $('toast').hidden = true;
   $('concert').hidden = $('hold').hidden = false;
-  $('track').textContent = song.title;
+  $('track').textContent = round.lesson ? (round.lesson.retry?'再练 · ':'教学 · ')+song.title : song.title;
   $('reaction').textContent = '';
   $('count').textContent = '';
   $('combo').hidden = true;
-  $('score').textContent = '000000';
-  $('score').setAttribute('aria-label', '得分');
+  showScore();
   game.dataset.sky = song.key;
   game.dataset.venue = song.style ? 1 : 0;
   lane.bursts = [];
   lane.size();
-  band.start(song, round);
+  band.start(song, round,round.lesson?-2:-4);
   tick();
 }
 function pause() {
@@ -298,7 +357,6 @@ function pause() {
 function resume() {
   panel.close();
   state('resuming');
-  if (round.holding) $('direction').textContent = '倒数时就可以按住，接着拉弓';
   let n = 3;
   function count() {
     if (mode !== 'resuming') return;
@@ -373,7 +431,13 @@ function finish() {
 function beatNow() {
   return band.beat - prefs.offset / (1000 * round.step);
 }
+function showScore() {
+  const lesson=round.lesson;
+  $('score').textContent=lesson ? (lesson.index+1)+' / '+lesson.count : String(round.score).padStart(6,'0');
+  $('score').setAttribute('aria-label', lesson?'教学进度':'得分');
+}
 function feedback(result) {
+  if (result?.short) round.shortBow=true;
   if (!result) return;
   const { type, delta } = result;
   const miss = type === 'miss';
@@ -395,7 +459,7 @@ function feedback(result) {
   }
   $('combo').hidden = round.combo < 2;
   $('combo').firstElementChild.textContent = round.combo;
-  $('score').textContent = String(round.score).padStart(6, '0');
+  showScore();
   const judge = result.short ? '松早了' : miss ? (delta === null ? '漏拍' : '敲错了') : type === 'perfect' ? '完美！' : '不错';
   const msg = type === 'good' ? (delta < 0 ? '快了' : '慢了') : '';
   const response = $('reaction');
@@ -451,7 +515,8 @@ function strike(key, source) {
     if(!result && beat>=0 && beat<round.beats) {
       round.combo=0;
       round.extras++;
-      $('score').textContent=String(round.score).padStart(6,'0');
+      if (round.lesson && beat<2) round.early=true;
+      showScore();
       $('combo').hidden=true;
     }
     if (!reduced) $('tap').animate([{transform:'translateX(-50%) scale(.95)'},{transform:'translateX(-50%)'}],{duration:150});
@@ -479,48 +544,22 @@ function strike(key, source) {
   feedback(round.hit(beat, key));
 }
 function guide(beat) {
-  if (stageView) {
-    if(round.concert) {
-      const fig=round.concert[Math.floor(beat/4)];
-      const finishedBow=fig?.shape==='bow' && stageView.target===Math.floor(beat/4)*4+2;
-      const label=round.holding ? '继续按住' : finishedBow ? '松手' : !fig ? scenes[song.key][0] :
-        beat%4<2 ? '听指挥' : fig.shape==='bow' ? '按住拉弓' : '跟着演奏';
-      const tap=$('tap');
-      if(tap.firstElementChild.textContent!==label) tap.firstElementChild.textContent=label;
-      tap.classList.toggle('respond', !!fig && beat%4>=2);
-      const progress=round.holding ? Math.min(100,Math.max(0,100*(beat-round.holding.note.beat)/round.holding.note.hold)) : 0;
-      tap.style.setProperty('--bow',progress+'%');
-    }
-    const hint = round.concert ? clubGuide(round,beat) : round.parade ? paradeGuide(round.parade, beat) : beat < 0 ? '听到木鱼声，下一拍点' : beat >= round.beats ? '演奏结束' : scenes[song.key][1];
-    if ($('direction').textContent !== hint) $('direction').textContent = hint;
-    $('count').textContent = beat < 0 ? Math.min(4, Math.ceil(-beat)) : '';
-    return;
-  }
-  const bar = Math.floor(beat / 4);
-  let label = song.style || '跟着节拍敲';
-  if (beat < 0)
-    label = matchMedia('(pointer:coarse)').matches ? '红星点红鼓　闪电点蓝鼓' : '红星按 F　蓝闪电按 J';
-  else if (beat >= round.beats) label = '演奏结束';
-  else if (song === practice)
-    label = [
-      '红星到圈，按 F 或点红鼓',
-      '闪电到圈，按 J 或点蓝鼓',
-      '红蓝交替敲',
-      '注意连续的红星',
-      '咚，咚，哒',
-      '哒，哒，咚',
-      '试试快速连打',
-      '最后三拍！'
-    ][bar];
-  else if (bar < 2) label = song.swing ? '听长短拍，跟着摇摆' : '音符进圈，敲对应的鼓';
-  if ($('direction').textContent !== label) $('direction').textContent = label;
   $('count').textContent = beat < 0 ? Math.min(4, Math.ceil(-beat)) : '';
+  if (!round.concert) return;
+  const {answering,press}=turnCue(round,beat);
+  const tap=$('tap');
+  tap.classList.toggle('respond',answering);
+  tap.classList.toggle('press',press);
+  const bow=round.holding;
+  const progress=bow ? Math.min(100,Math.max(0,100*(beat-bow.note.beat)/bow.note.hold)) : 0;
+  tap.style.setProperty('--bow',progress+'%');
 }
 function tick() {
   if (mode !== 'live') return;
   const beat = beatNow();
   if(round.holding && bowOwner==null && beat>round.holding.resumeBy) feedback(round.release(beat));
   feedback(round.advance(beat));
+  if (round.lesson && beat>=round.beats+.28) return lessonResult();
   if (beat >= round.beats + 2.85) return finish();
   guide(beat);
   $('meter').firstElementChild.style.transform =
@@ -573,7 +612,7 @@ document.addEventListener('keydown', (e) => {
       choose(tracks[(row + (key === 'ArrowUp' ? -1 : 1) + tracks.length) % tracks.length].key);
     } else if ((key === 'Enter' || key === 'Space') && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
-      start(songs[selected]);
+      perform();
     }
     return;
   }

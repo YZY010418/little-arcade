@@ -15,15 +15,6 @@ export function paradeScore(beats) {
   return Array.from({ length: beats }, (_, i) => paradeBars[Math.floor(i / 4) % paradeBars.length][i % 4]);
 }
 
-export function paradeGuide(score, beat) {
-  if (beat < 0) return '你是中间的海獭，第三拍接鼓';
-  if (beat >= score.length) return '巡游结束';
-  const bar = Math.floor(beat / 4) * 4;
-  if (score[bar + 1] === 'A') return '齐奏 · 一起举槌，下一拍敲';
-  if (score[bar + 3] === 'O') return '轮奏 · 兔子、企鹅，你敲两下';
-  return '轮奏 · 兔子、企鹅、你';
-}
-
 // Schedule the partners independently. The center drum is never auto-played.
 export function paradeSound(band, score, beat, t) {
   const hit = score[beat];
