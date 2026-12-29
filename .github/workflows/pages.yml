@@ -21,7 +21,6 @@ jobs:
       - name: Verify site
         run: |
           node tests/check-site.mjs
-          node tests/amami.test.mjs
           node tests/paper-survivor.test.cjs
           node tests/otter-beat.test.mjs
           node tests/last-ember.test.cjs

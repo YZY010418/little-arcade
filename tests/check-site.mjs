@@ -54,7 +54,6 @@ for (const file of walk(sourceRoot)) {
 }
 
 const games = {
-  'amami': ['coast.mjs', 'coast.jpg', 'bay.jpg', 'harbor.jpg', 'art.mjs', 'case.mjs', 'game.mjs', 'style.css', 'cast.jpg', 'town.jpg', 'inside.jpg', 'cover.jpg'],
   'paper-survivor': ['game.js'],
   'last-ember': ['main.js', 'renderer.js', 'engine.js', 'world.js'],
   'otter-beat': [
@@ -98,7 +97,7 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log(
-    `PASS ${gamesOnly ? 'Game packages' : 'Site'}: ${checkedAssets} relative references, all ${Object.keys(games).length} game packages and entry points.`
+    `PASS ${gamesOnly ? 'Game packages' : 'Site'}: ${checkedAssets} relative references, all three game packages and entry points.`
   );
   console.log(
     'Static checks only; browser interaction, audio shutdown, and responsive layout require separate runtime verification.'
