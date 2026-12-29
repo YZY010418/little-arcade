@@ -1,12 +1,12 @@
 // A single walkable floor. The overview and follow camera share the same
 // world coordinates, collision mask, characters and on-foot routes.
 export function createTheater(canvas,hooks){
- const W=960,H=864,ctx=canvas.getContext('2d'),bg=document.createElement('canvas');
+ const W=1280,H=1168,ctx=canvas.getContext('2d'),bg=document.createElement('canvas');
  bg.width=W;bg.height=H;
  const pen=bg.getContext('2d'), obstacles=[], keys=new Set(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let g=pen, cfg={suzu:'stage',focus:null,seen:[]}, w=1,h=1,dpr=1,zoom=1,ox=0,oy=0;
  let paused=false, atlas=false, path=[],pending=null,touch=null,last=0,frame=0,room='',close=null,hot=[],stride=0,walk=false;
- const hero={x:440,y:387}, rect=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
+ const hero={x:1006,y:761}, rect=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
  function line(x,y,u,v,c,b=1){g.strokeStyle=c;g.lineWidth=b;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
  function oval(x,y,a,b,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fill()}
  function light(x,y,r,shade){let f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,shade);f.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,f)}
@@ -51,12 +51,65 @@ export function createTheater(canvas,hooks){
    for(let i=0;i<8;i++){let u=x+Math.sin(i*2)*14,v=y-17+Math.cos(i*2)*8;line(x,y-10,u,v,'#2c4c37',3);oval(u,v,7,5,['#38482c','#57805a','#779057'][i%3])}
  }
  function moon(x,y,r,c){oval(x,y,r,r,'#f8c769');oval(x-r*.38,y-r*.27,r*.89,r*.92,c)}
+ function annex(){
+   floor(944,40,315,788,'#704138');
+   for(const y of [477,695])floor(917,y,77,92,'#724430');
+   wall(935,22,324);wall(1251,22,14,812);
+   wall(938,575,116);wall(1134,575,128);
+   for(let x=958;x<1250;x+=96){
+     wood(x,51,87,63,'#67402c');wood(x,137,87,48,'#593525');
+     for(let q=0;q<7;q++){
+       rect(x+6+q*11,62,9,36+(q%3)*5,['#984739','#d1975c','#46716a'][q%3]);
+       rect(x+7+q*11,75,7,9,'#ecc384');
+     }
+     for(let q=0;q<3;q++){
+       rect(x+6+q*26,145,22,30,'#936141');rect(x+11+q*26,151,12,6,'#f3c474');
+     }
+   }
+   for(let y=225;y<380;y+=70){
+     wood(964,y,172,35);
+     for(let q=0;q<6;q++){let x=970+q*27;rect(x,y+7,23,21,'#a77454');rect(x+4,y+10,14,7,'#e8cc93')}
+   }
+   wood(1178,254,60,62);rect(1187,264,42,40,'#d5954f');rect(1191,268,34,32,'#412c25');oval(1205,283,7,9,'#b4905a');
+   wood(1040,453,160,50);
+   for(let x of [1052,1090,1129,1168]){rect(x,463,22,30,'#eee0b0');rect(x+3,466,16,19,'#50342b')}
+   plant(1219,536);carpet(987,628,203,171);
+   wood(974,622,123,52);rect(1007,629,40,32,'#ecd997');
+   for(let q=0;q<6;q++)rect(1011,635+4*q,30,1,'#99533c');
+   rect(1058,639,27,17,'#102021');oval(1071,633,15,10,'#2f7560');light(1071,641,63,'#ffe86a73');
+   wood(1185,603,52,84);for(let y of [612,635,658])rect(1201,y,18,8,'#e7af70');
+   for(let y of [227,393,554,737])lamp(1235,y);
+   // The old loading shed and river walk connect directly to the west lobby.
+   rect(14,832,1251,235,'#595154');
+   for(let j=0;j<10;j++)for(let q=0;q<27;q++){
+     let x=16+q*46+j%2*16;
+     rect(x,835+j*23,44,21,['#655a5a','#6e6264','#585356','#48484f'][(q*7+Math.floor(q*j/2)+j)%4]);
+   }
+   wall(16,828,108);wall(215,828,218);wall(535,828,724);
+   floor(30,864,288,135,'#634132');
+   wood(48,878,66,59);wood(216,879,65,32);rect(224,881,45,18,'#1f434d');
+   rect(49,884,62,46,'#22314a');for(let x of [53,97])rect(x,886,7,44,'#bd946d');
+   rect(49,896,61,3,'#dda76a');rect(47,935,10,7,'#201824');rect(102,935,10,7,'#201824');
+   rect(14,1069,1249,99,'#0f3240');rect(14,1057,1249,12,'#29262c');
+   for(let q=0;q<240;q++)rect(18+q*173%1210,1072+(q*51)%95,5+q%20,2,q%4?'#24505a':'#41666a');
+   for(let x=48;x<1260;x+=145){
+     rect(x-5,1014,10,49,'#291f1c');lamp(x,1012);light(x,1094,48,'#ffc85748');
+     for(let j=0;j<8;j++)rect(x-8+Math.sin(j*43)*5,1074+j*9,11+j*1.75,2,'#e7a44a95');
+   }
+   for(let x of [340,628,913,1170]){plant(x,891);plant(x+21,896);plant(x+47,892);light(x,889,60,'#477b5766')}
+   wood(768,917,99,22);wood(1012,916,102,22);
+   wood(813,565,68,38,'#504342');rect(822,558,44,32,'#1f1e27');rect(825,561,38,25,'#418080');
+   for(let j=0;j<11;j++)rect(826,563+j*2,30,1,'#99bcb275');
+   rect(868,572,10,16,'#191923');
+   wood(831,677,52,41);rect(841,690,28,6,'#ecd08b');
+ }
  function build(){
    g=pen;rect(0,0,W,H,'#091a1e');
    floor(24,42,912,784,'#784733');floor(302,42,356,186,'#654433');floor(24,240,912,406,'#613a2c');
    floor(246,238,468,162,'#ab6840');carpet(422,398,116,267);carpet(78,669,804,138);
    for(let x=24;x<936;x+=38){rect(x,29,36,34,'#422928');rect(x,33,36,3,'#855436')}
-   wall(16,22,928);wall(16,828,928);wall(16,23,14,805);wall(930,23,14,805);
+   wall(16,22,928);wall(16,23,14,805);wall(930,23,14,462);wall(930,565,14,132);wall(930,781,14,47);
+   annex();
    for(let x of [290,656]){wall(x,29,14,94);wall(x,188,14,50)}
    for(let [x,a] of [[24,111],[211,224],[525,222],[824,114]])wall(x,227,a);
    for(let [x,a] of [[20,118],[220,214],[526,215],[822,115]])wall(x,647,a);
@@ -117,12 +170,17 @@ export function createTheater(canvas,hooks){
  const spots=()=>[
    ['stage',480,303,'魔术箱',480,349],['seat',370,468,'第一排',370,433],['aisle',67,450,'侧门',121,460],
    ['star',402,70,'星星',402,136],['booth',559,70,'录音室',559,136],['mirror',150,73,'化妆镜',149,130],
-   ['props',800,89,'道具桌',800,140],['cash',254,710,cfg.missingCash?'募捐处':'募捐箱',254,763],
+   ['props',800,89,'道具桌',800,140],['cash',254,710,cfg.missingCash?'展桌':'老募捐箱',254,763],
    ['screen',724,685,'纸窗',720,734],['ren',864,172,'莲',834,172],['aya',790,506,'绫',787,544],
+   ['tape',846,582,'摄像台',800,590],['file',1035,310,'档案柜',1157,313],['frame',1122,471,'老照片',1110,530],
+   ['desk',1030,649,'经理桌',1032,704],['ledger',1210,644,'会计柜',1168,692],['lobby',858,700,'寄物架',853,752],
+   ['quay',814,937,'河堤',812,972],['cart',81,917,'货棚',148,929],
+   ['maki',1115,763,'真纪',1083,763],['chiyo',95,178,'千代',129,178],
+   ...(cfg.away?[]:[['shima',357,959,'岛田',395,959]]),
    ['kuro',557,731,'黑川',525,738],['gong',815,279,'铜锣',815,329],
    ...(cfg.suzu==='hidden'?[]:cfg.suzu==='mirror'?[['suzu',203,171,'铃',175,171]]:[['suzu',397,343,'铃',398,374]])
  ];
- const allowed=(x,y)=>x>40&&x<920&&y>63&&y<820&&!obstacles.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
+ const allowed=(x,y)=>x>40&&x<1240&&y>63&&y<1040&&!obstacles.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
  const dist=(x,y)=>Math.hypot(hero.x-x,hero.y-y);
  const walkTo=(x,y,id=null)=>{
    const nx=W/8,ny=H/8,prev=new Int32Array(nx*ny).fill(-1),sx=Math.round(hero.x/8),sy=Math.round(hero.y/8);
@@ -146,15 +204,15 @@ export function createTheater(canvas,hooks){
    if(atlas)toggleMap(false);walkTo(spot[4],spot[5],interact?id:null);schedule();
  }
  function updatePlace(){
-   const r=hero.y<235?(hero.x<297?'化妆间':hero.x>662?'道具间':'后台'):hero.y<402?'舞台':hero.y<652?'观众席':'前厅';
+   const r=hero.y>831?(hero.x<310?'河堤货棚':'河堤'):hero.x>937?(hero.y<575?'档案室':'经理室'):hero.y<235?(hero.x<297?'化妆间':hero.x>662?'道具间':'后台'):hero.y<402?'舞台':hero.y<652?'观众席':'前厅';
    if(r!==room){room=r;hooks.onRoom?.(r)}
    const s=spots().map(([id,x,y,,a,b])=>[id,Math.min(dist(x,y),dist(a,b)+7)]).sort((a,b)=>a[1]-b[1])[0];
-   const now=s[1]<45?s[0]:null;
+   const now=s[1]<42?s[0]:null;
    if(now!==close){close=now;hooks.onNear?.(now)}
  }
  function label(x,y,s,focus,seen){
-   const size=atlas?Math.max(14,11/zoom):Math.max(10,Math.min(15,13/zoom));
-   const width=s.length*size+size*1.5;
+   const size=atlas?Math.max(16,13/zoom):Math.max(10,Math.min(15,13/zoom));
+   const width=s.length*size+size*1.25;
    const top=y-size*.9;
    rect(x-width/2-1,top-1,width+2,size*1.75+2,focus?'#fff5b7':seen?'#8f744c':'#b1985d');
    rect(x-width/2,top,width,size*1.75,focus?'#f4cc73':'#102426');
@@ -165,7 +223,7 @@ export function createTheater(canvas,hooks){
  function actor(id,x,y,moving=false){
    g.save();g.translate(Math.round(x),Math.round(y));
    oval(0,1,14,5,'#160f1388');const alt=moving?Math.cos(stride*.19)*3:0;
-   const [hair,coat,trim]=({hero:['#462926','#f3d299','#2a627f'],suzu:['#221b24','#db3933','#fed26d'],ren:['#63372b','#335579','#f6e8c6'],kuro:['#585056','#1d313e','#a33737'],aya:['#edbe79','#438573','#f9d67d']})[id];
+   const [hair,coat,trim]=({hero:['#462926','#f3d299','#2a627f'],suzu:['#221b24','#db3933','#fed26d'],ren:['#63372b','#335579','#f6e8c6'],maki:['#864436','#88b599','#ffd795'],chiyo:['#393036','#465176','#f6bf54'],shima:['#e5e3d3','#d3c9af','#fff6d2'],kuro:['#585056','#1d313e','#a33737'],aya:['#edbe79','#438573','#f9d67d']})[id];
    rect(-8,-8,6,9+alt,'#211823');rect(2,-8,6,9-alt,'#211823');
    rect(-11,-24,22,19,coat);rect(-14,-22,5,14,coat);rect(9,-22,5,14,coat);
    rect(-14,-12+alt,4,5,'#e9a66f');rect(10,-12-alt,4,5,'#e9a66f');
@@ -178,7 +236,10 @@ export function createTheater(canvas,hooks){
      text('✦',-6,-18,9,'#ffe8a5');
    }
    if(id==='aya'){rect(-11,-17,14,9,'#1d2531');oval(-5,-13,4,4,'#71848e');oval(-5,-13,2,2,'#112633')}
-   if(id==='kuro')rect(-9,-31,18,2,'#604439');
+   if(id==='chiyo'){oval(-8,-42,7,6,hair);rect(-10,-37,5,2,'#bfb6a2')}
+   if(id==='shima'){rect(-5,-26,10,3,'#eee4d9');rect(-14,-13,5,3,'#91272a');rect(-14,-10,5,2,'#24354f')}
+   if(id==='maki'){rect(-12,-36,4,12,hair);rect(8,-36,4,12,hair)}
+   if(id==='kuro'||id==='maki')rect(-9,-31,18,2,'#604439');
    g.restore()
  }
  function render(){
@@ -191,14 +252,14 @@ export function createTheater(canvas,hooks){
    }
    ctx.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.save();g.translate(ox,oy);g.scale(zoom,zoom);g.imageSmoothingEnabled=false;
    g.drawImage(bg,0,0);
-   if(!cfg.missingCash){rect(230,681,48,45,'#cb4838');rect(228,681,52,8,'#fcab54');rect(243,683,22,3,'#452323');text('募金',254,707,13)}
+   if(!cfg.missingCash){rect(230,681,48,45,'#874229');rect(228,681,52,8,'#fcab54');rect(243,683,22,3,'#452323');text('募金',254,707,13);if(cfg.covered){rect(219,682,70,60,'#344354');rect(223,683,63,4,'#677679')}}
    if(path.length){
      for(let i=1;i<path.length;i+=3)oval(...path[i],2.6,2.6,'#ffefa3');
      oval(...path[path.length-1],7,4,'#ffdb83b8');
    }
    hot=[];
    for(let [id,x,y,s] of spots()){
-     const npc=['ren','suzu','aya','kuro'].includes(id),focus=cfg.focus===id;
+     const npc=['ren','suzu','aya','kuro','chiyo','maki','shima'].includes(id),focus=cfg.focus===id;
      if(npc)actor(id,x,y);
      if(!atlas||focus){
        let sy=npc?y-63:y-36;
@@ -210,8 +271,9 @@ export function createTheater(canvas,hooks){
    }
    actor('hero',hero.x,hero.y,walk&&!reduced);
    if(atlas){
-     for(let [x,y,t] of [[157,184,'化妆间'],[480,193,'后台'],[787,189,'道具间'],[580,359,'舞台'],[293,554,'观众席'],[459,794,'前厅']]){
-       const sz=Math.max(17,13/zoom);
+     for(let [x,y,t] of [[157,184,'化妆间'],[480,193,'后台'],[787,189,'道具间'],[580,359,'舞台'],[293,554,'观众席'],[459,794,'前厅'],[1094,238,'档案室'],[1109,618,'经理室'],[130,963,'货棚'],[721,1003,'河堤']]){
+       if(hot.some(b=>Math.abs(b.x-x)*zoom<51&&Math.abs(b.y-y)*zoom<35))continue;
+       const sz=Math.max(18,12/zoom);
        rect(x-sz*1.9,y-sz*.8,sz*3.8,sz*1.6,'#101d22e6');text(t,x,y,sz,'#ffdea1');
      }
      oval(hero.x,hero.y-16,13/zoom,13/zoom,'#92f2e6');text('我',hero.x,hero.y-16,14/zoom,'#173838');
@@ -219,6 +281,10 @@ export function createTheater(canvas,hooks){
      text('▼',hero.x,hero.y-54,13,'#85eee1');
    }
    g.restore();
+   if(atlas&&h-H*zoom>78){
+     text('月 见 座   ·   平 面 图',w/2,oy/2,16,'#eec176','serif');
+     text('点击地点前往　·　金色标记为目标',w/2,h-oy/2,13,'#ffe8b9')
+   }
    if(touch?.drag){oval(touch.x,touch.y,37,37,'#d9ece434');oval(touch.x+touch.dx*26,touch.y+touch.dy*26,15,15,'#ffe6aec7')}
  }
  function frameTick(now){
@@ -233,7 +299,7 @@ export function createTheater(canvas,hooks){
      path=[];pending=null;const d=Math.max(1,Math.hypot(vx,vy)),dx=dt*196*vx/d,dy=dt*196*vy/d;
      if(allowed(hero.x+dx,hero.y))hero.x+=dx;if(allowed(hero.x,hero.y+dy))hero.y+=dy;
    }else if(!atlas){
-     let left=dt*(pending?315:235);
+     let left=dt*(pending?450:258);
      while(path.length&&left>0){
        const [x,y]=path[0],d=dist(x,y);
        if(d<=left){hero.x=x;hero.y=y;left-=d;path.shift()}
@@ -273,6 +339,7 @@ export function createTheater(canvas,hooks){
    const pick=hot.find(({box:[l,t,u,v]})=>x>l-4&&x<l+u+4&&y>t-4&&y<t+v+4)||
      hot.find(s=>Math.abs(s.x-x)<31&&y>=s.y-42&&y<=s.y+19);
    if(pick)return go(pick.id);
+   if(atlas&&(x<0||x>=W||y<0||y>=H))return;
    if(atlas)toggleMap(false);
    walkTo(x,y);schedule();
  }

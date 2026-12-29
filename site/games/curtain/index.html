@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b2425">
   <title>谢幕时，铃不见了</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./puzzles.css">
+  <link rel="stylesheet" href="./style.css?v=12acts">
+  <link rel="stylesheet" href="./lab.css?v=12acts">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -35,18 +35,18 @@
   </section>
   <section class="task">
     <div class="task-icon"><svg><use href="#i-moon"/></svg></div>
-    <div class="task-text" aria-live="polite"><b id="objective"></b><p id="why"></p></div>
+    <button class="task-text" aria-label="查看当前进展和其他目的地" id="goal" aria-live="polite"><b id="objective"></b><p id="why"></p></button>
     <button id="route"><span>带路</span><svg><use href="#i-go"/></svg></button>
   </section>
   <section id="novel" hidden>
     <div class="cinema" id="image"><div></div></div>
-    <div class="shot"><span id="sceneName"></span><button id="exitRead" hidden>结束回看</button></div>
+    <div class="shot"><span id="sceneName"></span><div><button id="readMode">连读</button><button id="exitRead" hidden>返回</button></div></div>
     <div class="script">
       <div class="portrait" id="face"></div>
       <div class="writing">
         <div class="line-head"><b id="speaker"></b><small id="identity"></small></div>
-        <p id="line" aria-live="polite"></p>
-        <footer><button id="back">‹ 上一句</button><span id="folio"></span><button id="advance"></button></footer>
+        <div id="line" aria-live="polite"></div><div id="topics" hidden></div>
+        <footer><button id="back">‹ 上页</button><span id="folio"></span><button id="advance"></button></footer>
       </div>
     </div>
   </section>
@@ -57,18 +57,18 @@
     <div class="ornament"><svg><use href="#i-moon"/></svg> 月 见 座 <i></i> 夏 夜 特 别 公 演</div>
     <h1>谢幕时，<br><em>铃</em>不见了</h1>
     <div class="roman">THE VANISHING ACT</div>
-    <p id="invite">“第三声锣响，你就把花递给我。”<br>今晚，我要给第一次登台的好友铃献花。</p>
+    <p id="invite">“过了四十秒门还没开，就叫他们停。”<br>铃没告诉我，门后还有十年前的事。</p>
     <div class="tickets">
       <button id="start" disabled><span>正在入场…</span><svg><use href="#i-go"/></svg></button>
       <button id="reset" hidden>重新开始</button>
     </div>
-    <small id="saveNote">自由探索　✦　文字推理　✦　自动存档</small>
+    <small id="saveNote">长篇推理　✦　剧场漫游　✦　自动存档</small>
   </div>
 </section>
 <dialog id="paper" aria-labelledby="heading">
   <header><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></header>
   <div id="sheet"></div>
 </dialog>
-<script type="module" src="./game.mjs"></script>
+<script type="module" src="./game.mjs?v=12acts"></script>
 </body>
 </html>

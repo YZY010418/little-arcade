@@ -54,7 +54,7 @@ for (const file of walk(sourceRoot)) {
 }
 
 const games = {
-  'curtain': ['theater.mjs', 'puzzles.mjs', 'puzzles.css', 'story.mjs', 'case.mjs', 'game.mjs', 'style.css', 'cast.jpg', 'frames.jpg', 'details.jpg', 'cover.jpg'],
+  'curtain': ['prologue.mjs', 'middle.mjs', 'past.mjs', 'finale.mjs', 'conversations.mjs', 'observations.mjs', 'case.mjs', 'proofs.mjs', 'lab.mjs', 'theater.mjs', 'game.mjs', 'lab.css', 'style.css', 'cast.jpg', 'frames.jpg', 'details.jpg', 'cover.jpg', 'ensemble.jpg', 'moments.jpg', 'objects.jpg', 'night.jpg', 'last.jpg'],
   'paper-survivor': ['game.js'],
   'last-ember': ['main.js', 'renderer.js', 'engine.js', 'world.js'],
   'otter-beat': [

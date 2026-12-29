@@ -5,7 +5,7 @@ const games = {
     title: '谢幕时，铃不见了',
     edition: 'THE VANISHING ACT',
     controls: '点地面行走，点人物或物件走近调查。也可以按住拖动，或用方向键 / WASD 移动，按 E 互动。点目标旁的「带路」可自动走过去，途中能随时改方向。M 查看剧场全图，J 翻手记，空格或回车翻页。',
-    save: '剧情没有倒计时。自动保存在当前浏览器，包括对话页、位置和已解开的谜题。手记可以回看对话。遇到难题可以查看提示，推理出错也能重选。'
+    save: '共十二幕，没有倒计时。手记里可以翻查证物、回读对话、找人追问。解谜时可逐步查看提示，推理出错能重选。长篇版在当前浏览器单独存档，第一次请从头开始。'
   },
   'paper-survivor': {
     title: '纸上幸存者',
@@ -44,7 +44,7 @@ if (game) {
   frame.id = 'active-game';
   frame.title = game.title;
   frame.allow = 'autoplay; fullscreen';
-  frame.src = './games/' + gameId + '/' + (['last-ember','otter-beat'].includes(gameId) && new URLSearchParams(location.search).get('chapter')==='2'?'?chapter=2':'');
+  frame.src = './games/' + gameId + '/' + (gameId==='curtain'?'?v=12acts':['last-ember','otter-beat'].includes(gameId) && new URLSearchParams(location.search).get('chapter')==='2'?'?chapter=2':'');
   frame.addEventListener('load', function () { loading.hidden = true; });
   document.getElementById('player').append(frame);
 } else {

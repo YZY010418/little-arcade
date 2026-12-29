@@ -34,7 +34,7 @@ def pack(name,files):
     html=html.replace('href="./"','href="#" onclick="window.location.reload();return false"')
     return re.sub(r'<script [^>]+src="[^"]+"[^>]*></script>|<script src="[^"]+"[^>]*></script>',lambda _:'<script type="module">\n'+code+'\n</script>',html)
 games={
-    'curtain':pack('curtain',['case.mjs','story.mjs','theater.mjs','puzzles.mjs','game.mjs']),
+    'curtain':pack('curtain',['prologue.mjs', 'middle.mjs', 'past.mjs', 'finale.mjs', 'conversations.mjs', 'observations.mjs', 'case.mjs', 'proofs.mjs', 'lab.mjs', 'theater.mjs', 'game.mjs']),
     'paper-survivor':pack('paper-survivor',['game.js']),
     'otter-beat':pack('otter-beat',['score.mjs','jazz.mjs','parade.mjs','ensemble.mjs','tide.mjs','music.mjs','scenes.mjs','lane.mjs','game.mjs']),
     'last-ember':pack('last-ember',['world.js','engine.js','renderer.js','main.js'])

@@ -1,86 +1,110 @@
-// The left-hand column is also the save format. A beat only moves forward
-// when a scene finishes, a physical reconstruction works, or a claim is proved.
-export const steps = [
-  // scene, destination, goal, reason, chapter
-  ['intro', null, '去看好友的魔术首演', '铃说，今晚有件只有我能做的事。', 0],
-  ['meet', 'suzu', '去舞台上找铃', '铃请我陪她彩排，先问问她怎么配合。', 0],
-  ['rehearse', 'aisle', '去观众席侧门等铃', '等第三声锣响，铃从这扇门出来时，把纸花递给她。', 0],
-  ['show', 'seat', '坐回观众席第一排', '彩排成功！带好纸花，等正式演出时再来一次。', 0],
-  ['stage', 'stage', '检查舞台上的魔术箱', '铃没从侧门出来。先从最后见到她的地方找起。', 1],
-  ['aisle', 'aisle', '检查观众席侧门', '铃已经出了魔术箱。她走到约好的出口了吗？', 1],
-  ['star', 'star', '看后台两扇门上的星星', '铃没到侧门。回到她在黑暗里认路的地方看看。', 1],
-  ['booth', 'booth', '快去旧录音室找铃', '如果她跟着挪过的星星走，就会进到这间屋子里。', 1],
-  ['rescue', 'booth', '打开录音室的门', '听见了！有人在里面回应我。', 1],
-  ['mirror', 'suzu', '到化妆间听铃说', '先让她缓口气。她究竟是怎么被关进去的？', 2],
-  ['cash', 'cash', '去前厅看募捐箱', '铃说她一直被关着。那前厅丢的东西呢？', 2],
-  ['kuro', 'kuro', '问前厅的经理黑川', '是他第一个说铃拿了钱。他亲眼看清了多少？', 2],
-  ['aya', 'aya', '去观众席找摄影师绫', '她拍下了演出。看看镜头里的人，真的是铃吗？', 2],
-  ['screen', 'screen', '检查前厅的纸窗', '录像里的影子有个奇怪的缺口。去窗子背后看看。', 2],
-  ['shadowDone', 'screen', '检查留下的纸片', '这张纸从哪儿来？', 2],
-  ['ren', 'ren', '问道具间的莲', '他最熟悉剧场里的道具。也许他能认出纸的来历。', 3],
-  ['props', 'props', '翻看道具桌上的海报', '把做影子的纸片和剩下的纸边拼一拼。', 3],
-  ['matchDone', 'props', '读完拼好的字', '找到这张纸的主人，就能追查窗后的人。', 3],
-  ['trial', 'kuro', '去前厅还原演出', '当着经理的面，把铃的路线、窗影和纸片连起来。', 3],
-  ['confront', 'kuro', '听黑川说出真相', '还有一件事。募捐箱现在到底在哪儿？', 3],
-  ['ending', 'seat', '带上纸花，回到第一排', '今晚，我还有一个答应了铃的约定。', 4],
-  ['end', null, '谢幕 · 案件已解开', '翻开手记，可以重读今晚的故事。', 4]
-];
-export const acts = ['序幕　约好的第三声','第一幕　空着的门','第二幕　窗上的人','第三幕　失踪的钱','终幕　迟到的花'];
+import { firstPart } from './prologue.mjs';
+import { middle } from './middle.mjs';
+import { past } from './past.mjs';
+import { lastPart } from './finale.mjs';
+
 export const cast = {
-  n:['遥','我 · 私家侦探'],me:['遥','我 · 私家侦探'],suzu:['铃','我的好友 · 魔术师'],
-  ren:['莲','剧场道具师'],aya:['绫','演出摄影师'],kuro:['黑川','剧场经理']
+  n:['遥','我的手记'],me:['遥','我 · 私家侦探'],suzu:['铃','旧友 · 魔术师'],
+  ren:['莲','舞台道具师'],aya:['绫','地方电视台摄像师'],kuro:['黑川','月见座经理'],
+  maki:['真纪','义演会计'],chiyo:['千代','铃的妈妈 · 服装师'],shima:['岛田','商店会会长']
+};
+export const bios = {
+  me:['intro','在东京做调查。这次回乡，原本只打算在前排帮好友计时。'],
+  suzu:['intro','从小和我同桌，在各地的旅馆演魔术。回乡的这一场，她格外紧张。'],
+  maki:['register','给商店街记账。剧场一忙，她就把能搭把手的人全拉来。'],
+  ren:['fork','敲锣、管灯，也会自己做道具。演出出岔子，举手叫他开灯。'],
+  chiyo:['seam','一手好针线。从前在剧场做衣服，今天特地来帮女儿改腰带。'],
+  aya:['camera','在本地电视台拍片剪片，受邀记录义演。两台机器都由她架设。'],
+  kuro:['manager','当年是这里的领班。父母把孩子丢的东西都托他找。'],
+  shima:['host','老街坊。曾任舞台监督，今晚帮忙接待和托运。']
 };
 export const labels = {
-  gong:'查看铜锣',suzu:'和铃说话',ren:'问问莲',aya:'问问绫',kuro:'问问黑川',
-  stage:'查看魔术箱',seat:'坐在第一排',aisle:'查看侧门',star:'观察星星',booth:'检查录音室',
-  mirror:'查看化妆镜',props:'查看道具桌',cash:'检查募捐处',screen:'查看纸窗'
+  suzu:'铃',ren:'莲',aya:'绫',kuro:'黑川',maki:'真纪',chiyo:'千代',shima:'岛田',
+  gong:'铜锣',stage:'魔术箱',seat:'第一排',aisle:'侧门',star:'后台岔口',booth:'录音室',
+  mirror:'化妆镜',props:'道具桌',cash:'展桌',screen:'纸窗',tape:'摄像台',file:'档案柜',desk:'经理桌',
+  quay:'河堤',cart:'货棚',ledger:'会计柜',frame:'老照片',lobby:'寄物架'
 };
-export const titles = {
-  intro:'夏夜的邀请',meet:'铃的请求',rehearse:'第一次献花',show:'第三声锣响',stage:'魔术箱的背面',
-  aisle:'侧门的痕迹', star:'黑暗里认路',booth:'门里的声音',rescue:'找到你了',mirror:'铃的经历',
-  cash:'前厅的空桌',kuro:'经理的目击',aya:'摄像机里的证人',screen:'纸窗的背面',shadowDone:'一张纸的戏法',
-  ren:'道具师的记忆',props:'桌上的碎纸',matchDone:'拼回去的字',confront:'消失的募捐箱',ending:'最后一次谢幕'
+export const places = {
+  suzu:'mirror',ren:'scraps',aya:'tape',kuro:'lobby',maki:'office',chiyo:'mirror',shima:'river',
+  gong:'moon',stage:'moon',seat:'door',aisle:'door',star:'door',booth:'booth',mirror:'mirror',props:'scraps',
+  cash:'lobby',screen:'lobby',tape:'tape',file:'archive',desk:'office',quay:'river',cart:'trunk',ledger:'office',frame:'archive',lobby:'entry'
 };
-export const clues = {
-  meet:['我们的约定','铃会从魔术箱背后出去，在黑暗里跟着星星走。第三声锣响，她就从观众席侧门出来接花。','铃告诉我'],
-  rehearse:['彩排成功','我站在侧门前，亲手把纸花交给了铃。她认得这条路。','我亲历'],
-  show:['正式演出出了岔子','第三声锣响，门没开。经理却说铃拿着募捐箱走了。先把她找到。','我亲历 / 经理的说法'],
-  stage:['空箱子','箱背留下了铃经过的痕迹。她的消失魔术照常开了头。','舞台'],
-  aisle:['侧门没有开','门缝里的金纸还在，这次没有人推开侧门。问题出在箱子和侧门之间。','观众席'],
-  star:['挪过的星星','星星跟着布景移动。彩排时它指向侧门，横移一扇门的距离，就指向录音室。','亲手试过'],
-  rescue:['铃被困住了','我从外面打开录音室，找到了铃。她没能自己出来。','我亲历'],
-  mirror:['铃的说法','铃一出魔术箱就跟着发光的星星走了，一直被困到我去开门。','化妆间'],
-  cash:['空着的募捐处','募捐箱确实不在原来的位置。不过，少了一个箱子，跟箱子里的钱何时不见，是两回事。','前厅'],
-  kuro:['黑川的指认','经理说自己认出了铃。隔着纸窗，他能看到的只有影子。','经理的说法'],
-  aya:['不动的缺口','录像里，影子下摆的三角缺口纹丝不动。铃的衣摆却是好的。录像还拍到黑川去了后台，莲在敲锣，绫在拍摄。','绫的录像'],
-  shadowDone:['纸人也能有真人高','小纸人靠近灯，就能在纸窗上投出和录像一样的影子。连缺口也对得上。','亲手试过'],
-  ren:['海报的去向','做纸人的纸来自演出海报。要查清是谁的那张，得把裁剩的部分找出来。','莲的说法'],
-  matchDone:['被分开的字','纸片跟黑川那张海报的断口相接。拼回去，连背面的笔画都接上了。','亲手试过'],
-  confront:['失踪的其实是什么','黑川事先动了善款。把空箱子藏起来，再让所有人以为亲眼看到了偷钱的人。','现场与供述'],
-  ending:['如约','第三声锣响，我把花递给了铃。','终幕']
-};
-export const questions = [
- {q:'铃彩排时走对了。为什么正式演出却进了录音室？', options:[
-  ['她自己想躲起来','但门是从外面挡住的。再想想，熄灯后她靠什么认路？'],
-  ['星星跟着布景换了位置','铃照常选了星星下的门，通往的地方却变了。'],
-  ['有人把魔术箱转了个方向','魔术箱的出口仍通往后台。两扇门上方有什么能移动？']
- ],answer:1},
- {q:'纸窗上明明出现了抱箱子的“铃”。拿什么证明那道影子有问题？', options:[
-  ['铃是我的朋友，她不会偷钱','我相信铃。但要说服在场的人，得拿出他们也能看得见的东西。'],
-  ['前厅的募捐箱确实不见了','箱子丢了，只能证明它被移动过。再仔细看录像里那件衣服。'],
-  ['影子下摆的缺口与纸人完全吻合','铃的衣摆没有缺口。我把纸人挪近灯，窗上的影子便和录像重合了。']
- ],answer:2},
- {q:'做影子的纸人，是从谁手里那张海报剪下来的？',options:[
-  ['黑川的。纸边和字迹都接上了','海报能转手，单凭这一点还不能定罪。我们再看谁能去后台，又坚持说看到了铃。'],
-  ['莲的。他是做道具的','会剪纸的人有很多。哪张纸拼得出完整的字？'],
-  ['绫的。她知道怎么拍影子','绫的镜头反而记录了破绽。对一对纸人的断边。']
- ],answer:0},
- {q:'圈套让大家以为铃在谢幕时偷走了钱。可有哪件事，从来没有人亲眼确认过？',options:[
-  ['铃是否真的进过魔术箱','我在第一排看见她走进去，箱后也有她的痕迹。'],
-  ['演出开始时，钱是不是还在箱子里','大家都在找拿走箱子的人。可万一箱子被藏起来的时候，里面早就空了呢？'],
-  ['纸人能不能投出真人大的影子','我就在那扇窗前试过。真正没人看见的是箱子里面。']
- ],answer:1}
-];
-export function nextStep(id) {
-  return steps[steps.findIndex(s=>s[0]===id)+1]?.[0] ?? 'end';
+const speakers={旁:'n',遥:'me',铃:'suzu',莲:'ren',绫:'aya',黑:'kuro',纪:'maki',千:'chiyo',岛:'shima'};
+// Compact script notation keeps the text editable. Branches rejoin at a dot.
+// A cue belongs to the preceding spoken line and never needs a magic page number.
+function parse(source){
+  const result=[];
+  let scene,act,lines,topic,pic;
+  for(const raw of source.trim().split('\n')){
+    const line=raw.trim();
+    if(!line)continue;
+    const body=line.slice(1).trim();
+    switch(line[0]){
+      case '@':act=body;break;
+      case '#':{
+        const [id,spot,title,goal,why,image]=body.split('|');
+        pic=image;lines=[];scene={act,id,spot:spot==='-'?null:spot,title,goal,why,pic,lines};result.push(scene);break;
+      }
+      case '~':pic=body;break;
+      case '!':scene.note=body.split('|');break;
+      case '*':scene.puzzle=body;break;
+      case '^':scene.hearing=body;break;
+      case '+':lines.at(-1)[3]=body;break;
+      case '?':topic=[];lines.push(['ask',body,topic]);break;
+      case '>':lines=[];topic.push([body,lines]);break;
+      case '.':lines=scene.lines;break;
+      default:if(!speakers[line[0]])throw Error('Unknown speaker '+line);lines.push([speakers[line[0]],body,pic]);
+    }
+  }
+  return result;
 }
+export const scenes=[...parse(firstPart),...middle,...past,...parse(lastPart)];
+export const byId=Object.fromEntries(scenes.map(s=>[s.id,s]));
+export const acts=[...new Set(scenes.map(s=>s.act))];
+export const indexOf=id=>scenes.findIndex(s=>s.id===id);
+export const phase=id=>indexOf(id)<indexOf('mWater')?0:indexOf(id)<indexOf('mCue')?1:indexOf(id)<indexOf('sunrise')?2:3;
+// Within a short group the player may take any lead. Finishing one updates
+// the focus and preserves the others, including when restoring a saved game.
+export const groups=[['camera','loan'],['checkLamp','checkTags'],['renPhoto','kuroPhoto']];
+export function nextScene(done){
+  return scenes.find(s=>!done.includes(s.id));
+}
+export function available(done){
+  const pending=nextScene(done);
+  return (groups.find(g=>g.includes(pending?.id))||[pending?.id]).map(k=>byId[k]).filter(s=>s&&!done.includes(s.id));
+}
+export const actPrompts={
+  '开场前一小时':'我先得知道，铃希望我在台下替她看什么。',
+  '寄放在前厅的东西':'一只旧箱子，让这次普通的彩排有了别的意味。',
+  '第四十秒':'我们说好，四十秒不开门，就叫停演出。',
+  '四秒钟':'先让铃缓过来。有人把她关进了只有一扇门的房间。',
+  '隔着一扇纸窗':'时间对不上。我要把看到的和听别人说的分开。',
+  '谁的证词':'十年前，黑川究竟看清了多少？',
+  '第二笔钱':'三十张券，还有一笔数目相同的补款。谁收到哪一笔？',
+  '带轮子的高台':'我想知道，信封有没有可能在封签完好时离开箱子。',
+  '我的名字':'有人利用了我的好意。我得从头交代自己干过什么。',
+  '不在场的人':'把每个人能离开的时间，和走那趟路需要的时间放在一起。',
+  '替谁签字':'把两晚的账和今晚的船连起来，还有什么没解释清楚？',
+  '明天见':'该把说清楚的机会，交回当事人手里了。'
+};
+
+// Only a completed discovery adds an entry, even when the player takes the
+// parallel leads out of order. Keep future questions out of the notebook.
+export const findings=[
+  ['reply','为什么找我计时？','铃要的是客席上的眼睛。第一声起表，第三声该见到她。四十秒没出来，我就叫停。'],
+  ['manager','十年前，谁看见了什么？','黑川认出了抱箱过窗的千代。第二天，有人在河边找到了空箱。她没有被定罪，却丢了工作。'],
+  ['rescue','铃去了哪里？','我和莲从录音室救出了她。老箱子也在同一场演出里失踪了。要把两件事分开查。'],
+  ['mSeal','谁等在门口落了锁？','现场那根棉线能让插销在关门时自动落下。人可以提前离开，还得查谁知道铃会来。'],
+  ['mSync','纸窗那边和门顶的灯，哪个在先？','两段录像按相同的闪光对齐，纸影在第三十秒，灯到第三十四秒才亮。绫给我看的时间差了四秒。'],
+  ['mPlan','谁导演了今晚的人影？','铃和绫想让黑川看见，单凭一个影子也会认错人。两张黑纸片足够演这一出，她们用不着真箱子。'],
+  ['mHand','十年前也是一出影戏吗？','千代真的抱过箱子。送到帘边是她的差事。放下箱子以后的事，黑川站的地方根本看不见。'],
+  ['pCancel','报失的三十张券去了哪里？','旅馆一张不差地收下，三个团的食宿费都抵完了。订金、尾款都在报失之后付。'],
+  ['pRefund','究竟少的是哪笔钱？','邻居们又捐了一次。有人拿着后来添过「现款」的收据，报销了一笔根本没垫付的旅费。'],
+  ['pRepair','没有开锁，信封怎么取出来？','高台和箱底是一副道具。推到合适的位置，信封能落进后台的浅盘。今晚本来就要拆开真箱检查。'],
+  ['callBack','今晚的箱子究竟何时离场？','我把它当成灯架，在开演前送去了河边。铃知道灯架不用装船，赶上核货就会要求开盖。'],
+  ['lining','谁有时间装车？','三人中，只有岛田能连续离开两分钟。胶带翻起的灰袖里露出两种校服布，和我见过的一样。'],
+  ['choiceLock','修门的人做了什么？','老师替岛田按住纸角，还以为他要给孩子们装保险。纸角上的蓝字接回了垫过改送单的节目单。'],
+  ['archivePay','谁签的字，谁拿的钱？','黑川签的是申请。出纳册里的半个圈指向银行回单，三十万进了岛田的账户。'],
+  ['ledgerEnd','为什么偏偏要偷空箱？','当年拿走的是第二次凑的旅费。十年后拆底在即，岛田得先把真箱子搬走，好换掉能让人重做一遍的底板。'],
+  ['notice','那句话终于说完整了吗？','复验确认了箱底的机关。黑川在当年的剪报旁告诉街坊，他没有看见千代打开箱子，也没有看见她逃走。']
+];
