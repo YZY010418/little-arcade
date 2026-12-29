@@ -109,6 +109,8 @@ if(state){
 }
 if(!storageOK)$('saveNote').textContent='当前浏览器未允许保存，离开页面会丢失进度';
 $('start').onclick=()=>begin();
+if(!state)$('start').querySelector('span').textContent='入场彩排';
+$('start').disabled=false;
 $('reset').onclick=()=>{
   modal('重新入场','<div class="stack"><p class="copy">重新开始会覆盖这次演出的存档。回到最初收到邀请的那天吗？</p><div class="row"><button id="no" class="secondary">保留存档</button><button class="primary" id="yes">重新开始</button></div></div>');
   $('no').onclick=closePaper;$('yes').onclick=()=>{closePaper();begin(true)};
