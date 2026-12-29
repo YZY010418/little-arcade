@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b2425">
+  <title>谢幕时，铃不见了</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./puzzles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-moon" viewBox="0 0 32 32"><path d="M22 3A14 14 0 1 0 30 22 13 13 0 0 1 22 3Z" fill="currentColor" stroke="none"/><path d="m23 6 1.8 5L30 13l-5.2 1.5L23 20l-1.7-5.5L16 13l5.3-2Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 21h13V3H6Q3 3 3 6v12q0 3 3 3ZM3 19q0-3 3-3h13M8 3v13m4-9h4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16m6-14v16"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+</svg>
+<main id="play" hidden>
+  <header class="bar">
+    <div class="place"><svg><use href="#i-moon"/></svg><span id="room">月见座</span><span id="chapter"></span></div>
+    <nav>
+      <button id="atlas" title="剧场全图 M"><svg><use href="#i-map"/></svg><span>全图</span></button>
+      <button id="journal" title="侦探手记 J"><svg><use href="#i-book"/></svg>手记</button>
+      <button class="audio" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button>
+    </nav>
+  </header>
+  <section id="world">
+    <canvas id="theater" aria-label="月见座剧场，点击行走，点人物或物品调查，也可用方向键移动、按 E 互动"></canvas>
+    <div id="tutorial" hidden>点地面走动 · 点人物交谈</div>
+    <button id="near" hidden><svg><use href="#i-lens"/></svg><span></span><kbd>E</kbd></button>
+    <div id="flash" hidden role="status"></div>
+  </section>
+  <section class="task">
+    <div class="task-icon"><svg><use href="#i-moon"/></svg></div>
+    <div class="task-text" aria-live="polite"><b id="objective"></b><p id="why"></p></div>
+    <button id="route"><span>带路</span><svg><use href="#i-go"/></svg></button>
+  </section>
+  <section id="novel" hidden>
+    <div class="cinema" id="image"><div></div></div>
+    <div class="shot"><span id="sceneName"></span><button id="exitRead" hidden>结束回看</button></div>
+    <div class="script">
+      <div class="portrait" id="face"></div>
+      <div class="writing">
+        <div class="line-head"><b id="speaker"></b><small id="identity"></small></div>
+        <p id="line" aria-live="polite"></p>
+        <footer><button id="back">‹ 上一句</button><span id="folio"></span><button id="advance"></button></footer>
+      </div>
+    </div>
+  </section>
+</main>
+<section id="poster">
+  <button class="audio" aria-label="关闭音效"><svg><use href="#i-sound"/></svg></button>
+  <div class="bill">
+    <div class="ornament"><svg><use href="#i-moon"/></svg> 月 见 座 <i></i> 夏 夜 特 别 公 演</div>
+    <h1>谢幕时，<br><em>铃</em>不见了</h1>
+    <div class="roman">THE VANISHING ACT</div>
+    <p id="invite">“第三声锣响，你就把花递给我。”<br>今晚，我要给第一次登台的好友铃献花。</p>
+    <div class="tickets">
+      <button id="start"><span>入场彩排</span><svg><use href="#i-go"/></svg></button>
+      <button id="reset" hidden>重新开始</button>
+    </div>
+    <small id="saveNote">自由探索　✦　文字推理　✦　自动存档</small>
+  </div>
+</section>
+<dialog id="paper" aria-labelledby="heading">
+  <header><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></header>
+  <div id="sheet"></div>
+</dialog>
+<script type="module" src="./game.mjs"></script>
+</body>
+</html>

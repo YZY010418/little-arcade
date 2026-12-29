@@ -1,6 +1,12 @@
 'use strict';
 
 const games = {
+  'curtain': {
+    title: '谢幕时，铃不见了',
+    edition: 'THE VANISHING ACT',
+    controls: '点地面行走，点人物或物件走近调查。也可以按住拖动，或用方向键 / WASD 移动，按 E 互动。点目标旁的「带路」可自动走过去，途中能随时改方向。M 查看剧场全图，J 翻手记，空格或回车翻页。',
+    save: '剧情没有倒计时。自动保存在当前浏览器，包括对话页、位置和已解开的谜题。手记可以回看对话。遇到难题可以查看提示，推理出错也能重选。'
+  },
   'paper-survivor': {
     title: '纸上幸存者',
     edition: 'PAPER SURVIVOR',
